@@ -16,3 +16,10 @@ def test_https_redirect_and_hsts_are_opt_in_by_default():
     assert prod.SECURE_HSTS_INCLUDE_SUBDOMAINS is False
     assert prod.SECURE_HSTS_PRELOAD is False
     assert not hasattr(prod, "SECURE_PROXY_SSL_HEADER")
+
+def test_clickjacking_middleware_is_enabled():
+    """Ensure X_FRAME_OPTIONS is enforced by Django middleware."""
+    assert (
+        "django.middleware.clickjacking.XFrameOptionsMiddleware"
+        in prod.MIDDLEWARE
+    )

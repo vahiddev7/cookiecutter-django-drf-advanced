@@ -11,7 +11,9 @@ The generated project is a starting point. Review these areas before deploying i
 
 ## Network and transport
 
-- Serve public traffic over HTTPS.
+- Serve public traffic over HTTPS; do not expose the generated HTTP-only Nginx listener directly to the public internet without a TLS-terminating load balancer or reverse proxy.
+- Set `SECURE_SSL_REDIRECT=True` after HTTPS is correctly configured end to end. When TLS terminates before Django, set `TRUST_PROXY_SSL_HEADER=True` only if the trusted proxy strips client-supplied forwarding headers and writes its own `X-Forwarded-Proto` value.
+- Keep `SECURE_HSTS_SECONDS=0` during initial TLS rollout. Enable HSTS only after every relevant hostname is HTTPS-capable; add subdomains or preload only after a separate review.
 - Keep database, cache, and message-broker ports on private networks.
 - Configure trusted proxy headers only when the reverse proxy overwrites them safely.
 - Set CORS and CSRF trusted origins to the exact origins that require access.

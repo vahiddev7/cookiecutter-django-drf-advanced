@@ -162,6 +162,9 @@ services:
       - .env
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.prod
+      # The dedicated migrate service owns schema changes and static collection.
+      RUN_MIGRATIONS: "false"
+      RUN_COLLECTSTATIC: "false"
       {% if cookiecutter.database_engine != 'sqlite' %}
       DB_HOST: db
       {% if cookiecutter.database_engine == 'sqlserver' %}
