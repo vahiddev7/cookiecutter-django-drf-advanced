@@ -281,6 +281,11 @@ jobs:
             -e DB_PASSWORD="$mysql_root_password" \
             app sh -c "python -m pip install --user pytest pytest-django && python -m pytest -q"
 
+      - name: Show database bootstrap logs on failure
+        if: failure() && matrix.database_engine == 'sqlserver'
+        working-directory: ${{ runner.temp }}/generated/ci_test_project
+        run: docker compose logs db db-init
+
       - name: Stop Docker services
         if: always() && matrix.use_docker == 'y'
         working-directory: ${{ runner.temp }}/generated/ci_test_project
