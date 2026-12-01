@@ -1,6 +1,6 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
-from django.db.models.functions import Lower, Trim
+from django.db.models.functions import Collate, Lower, Trim
 
 
 class User(AbstractUser):
@@ -11,7 +11,15 @@ class User(AbstractUser):
         verbose_name_plural = "users"
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(email=Lower(Trim("email"))),
+                condition=models.Q(
+                    {% if cookiecutter.database_engine == "mysql" %}
+                    email=Collate(Lower(Trim("email")), "utf8mb4_bin"),
+                    {% elif cookiecutter.database_engine == "sqlserver" %}
+                    email=Collate(Lower(Trim("email")), "Latin1_General_100_BIN2"),
+                    {% else %}
+                    email=Lower(Trim("email")),
+                    {% endif %}
+                ),
                 name="users_email_normalized",
             )
         ]
