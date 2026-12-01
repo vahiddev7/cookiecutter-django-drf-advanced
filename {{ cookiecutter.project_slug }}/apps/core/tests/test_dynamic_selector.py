@@ -1,11 +1,68 @@
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.db import connection, models
 from django.db.models import Exists, OuterRef, Prefetch, Q
 
 from apps.core.selectors import DynamicSelector, InvalidFilterError, InvalidQueryOptionError
 
 User = get_user_model()
+
+
+class SelectorParent(models.Model):
+    """Temporary model used to exercise reverse relation validation."""
+
+    name = models.CharField(max_length=50)
+
+    class Meta:
+        app_label = "core"
+        db_table = "selector_test_parent"
+
+
+class SelectorChild(models.Model):
+    """Temporary reverse foreign-key relation for selector tests."""
+
+    parent = models.ForeignKey(
+        SelectorParent,
+        related_name="children",
+        on_delete=models.CASCADE,
+    )
+    name = models.CharField(max_length=50)
+
+    class Meta:
+        app_label = "core"
+        db_table = "selector_test_child"
+
+
+class SelectorProfile(models.Model):
+    """Temporary reverse one-to-one relation for selector tests."""
+
+    parent = models.OneToOneField(
+        SelectorParent,
+        related_name="profile",
+        on_delete=models.CASCADE,
+    )
+    nickname = models.CharField(max_length=50)
+
+    class Meta:
+        app_label = "core"
+        db_table = "selector_test_profile"
+
+
+@pytest.fixture
+def selector_related_models(db):
+    """Create temporary relation models without adding permanent migrations."""
+    with connection.schema_editor() as schema_editor:
+        schema_editor.create_model(SelectorParent)
+        schema_editor.create_model(SelectorChild)
+        schema_editor.create_model(SelectorProfile)
+
+    yield
+
+    with connection.schema_editor() as schema_editor:
+        schema_editor.delete_model(SelectorProfile)
+        schema_editor.delete_model(SelectorChild)
+        schema_editor.delete_model(SelectorParent)
 
 
 @pytest.mark.django_db
@@ -133,3 +190,84 @@ def test_selector_rejects_excessive_filter_complexity():
     filters = {"OR": [{"username": f"user-{index}"} for index in range(101)]}
     with pytest.raises(InvalidFilterError, match="more than 100"):
         DynamicSelector(User).get_queryset(filters=filters)
+
+
+
+@pytest.mark.django_db
+def test_selector_traverses_reverse_foreign_key_and_one_to_one(selector_related_models):
+    """Validate and filter across reverse FK and reverse OneToOne relations."""
+    parent = SelectorParent.objects.create(name="parent")
+    SelectorChild.objects.create(parent=parent, name="child")
+    SelectorProfile.objects.create(parent=parent, nickname="profile")
+
+    assert list(
+        DynamicSelector(SelectorParent).get_queryset(
+            filters={"children__name": "child"}
+        )
+    ) == [parent]
+    assert list(
+        DynamicSelector(SelectorParent).get_queryset(
+            filters={"profile__nickname": "profile"}
+        )
+    ) == [parent]
+
+
+@pytest.mark.django_db
+def test_selector_traverses_a_deep_many_to_many_path():
+    """Validate a many-to-many relation followed by a foreign-key relation."""
+    group = Group.objects.create(name="Deep relation")
+    permission = group.permissions.model.objects.select_related("content_type").first()
+    if permission is None:
+        from django.contrib.auth.models import Permission
+        from django.contrib.contenttypes.models import ContentType
+
+        content_type = ContentType.objects.get_for_model(User)
+        permission = Permission.objects.create(
+            name="Selector test permission",
+            codename="selector_test_permission",
+            content_type=content_type,
+        )
+    group.permissions.add(permission)
+
+    assert DynamicSelector(Group).get_queryset(
+        filters={"permissions__content_type__app_label": "auth"}
+    ).filter(pk=group.pk).exists()
+
+
+@pytest.mark.django_db
+def test_selector_supports_only_defer_and_distinct(django_assert_num_queries):
+    """Apply field projection and remove duplicates introduced by multi-valued joins."""
+    user = User.objects.create_user(
+        username="projected", email="projected@example.com", password="test-pass"
+    )
+    first = Group.objects.create(name="First")
+    second = Group.objects.create(name="Second")
+    user.groups.add(first, second)
+
+    projected = DynamicSelector(User).get_queryset(
+        filters={"username": "projected"},
+        only=["id", "username"],
+        order_by="username",
+    ).get()
+    with django_assert_num_queries(1):
+        assert projected.email == "projected@example.com"
+
+    deferred = DynamicSelector(User).get_queryset(
+        filters={"username": "projected"},
+        defer=["email"],
+        order_by="username",
+    ).get()
+    with django_assert_num_queries(1):
+        assert deferred.email == "projected@example.com"
+
+    duplicated = DynamicSelector(User).get_queryset(
+        filters={"groups__name__in": ["First", "Second"]},
+        order_by="username",
+    )
+    distinct = DynamicSelector(User).get_queryset(
+        filters={"groups__name__in": ["First", "Second"]},
+        order_by="username",
+        distinct=True,
+    )
+    assert list(duplicated).count(user) == 2
+    assert list(distinct).count(user) == 1
