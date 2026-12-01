@@ -39,6 +39,8 @@ Serializer (validation)
     v
  Database</code></pre>
 <h2>Layer responsibilities</h2><ul><li><strong>Views:</strong> handle HTTP concerns and coordinate request and response behavior.</li><li><strong>Serializers:</strong> validate and represent API data when DRF is enabled.</li><li><strong>Services:</strong> encapsulate application operations and business workflows when separation is useful.</li><li><strong>Selectors:</strong> keep reusable or complex read queries out of views.</li><li><strong>Models:</strong> represent persisted data and Django ORM behavior.</li></ul>
+<h2>Transaction boundaries and side effects</h2><p>Use <code>transaction.atomic</code> when a business operation must persist multiple related database changes together. Schedule email, task publication, webhooks, and other external effects with <code>transaction.on_commit()</code> so they do not run before the database transaction commits. For critical event delivery, remember that <code>on_commit</code> does not make a database commit and message-broker publish atomic; use a transactional outbox with idempotent consumers.</p>
+<h2>When to introduce a service or selector</h2><p>A service should represent a cohesive application operation or business workflow, not merely wrap one ORM call. A selector is useful for reusable or meaningfully complex reads. Keep straightforward ORM operations close to their natural layer when another module would add indirection without improving clarity, ownership, or testability.</p>
 <h2>Test organization in Django apps</h2><p>Tests are organized by scope within each Django application:</p><pre><code>apps/
 └── example/
     └── tests/
