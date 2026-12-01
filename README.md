@@ -217,7 +217,7 @@ The available test configuration and dependencies depend on the selected project
 
 ## Dependency management
 
-The generated project provides pip requirements and Poetry configuration. Use the development dependency set while working locally and the production dependency set for deployment. When changing dependencies or optional features, keep the pip and Poetry declarations consistent.
+The generated project provides pip requirements and Poetry configuration. Use the development dependency set while working locally and the production dependency set for deployment. When changing dependencies or optional features, keep the pip and Poetry declarations consistent. Because the selected Cookiecutter options change the dependency graph, the template cannot ship one universal lock file for every generated configuration. For a generated project managed with Poetry, run `poetry lock` after generation and commit that project's `poetry.lock`; for pip-based deployments, create and commit a project-specific fully pinned lock/constraints file from the rendered requirements. The template's version constraints alone do not lock transitive dependencies.
 
 ## Deployment and security notes
 
