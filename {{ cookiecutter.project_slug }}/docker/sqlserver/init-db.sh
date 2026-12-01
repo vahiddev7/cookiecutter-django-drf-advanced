@@ -14,7 +14,8 @@ for identifier in "$DB_NAME" "$DB_USER" "$DB_MIGRATION_USER"; do
     echo "Database and login names may contain only letters, numbers, and underscores." >&2
     exit 2
   fi
-  if (( ${#identifier} > 128 )); then
+  identifier_length=$(printf '%s' "$identifier" | wc -c)
+  if (( identifier_length > 128 )); then
     echo "Database and login names must be at most 128 characters." >&2
     exit 2
   fi
