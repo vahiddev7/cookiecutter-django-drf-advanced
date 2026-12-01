@@ -1,5 +1,8 @@
 name: Container image digest validation
 
+permissions:
+  contents: read
+
 on:
   pull_request:
     paths:
@@ -14,7 +17,7 @@ jobs:
   verify-image-digests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Verify every generated image is pinned by sha256 digest
         run: python .github/scripts/check_container_image_digests.py
