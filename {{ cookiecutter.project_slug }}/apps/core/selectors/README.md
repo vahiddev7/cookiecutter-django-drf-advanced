@@ -10,7 +10,7 @@ passing them to the ORM.
 from apps.core.selectors import DynamicSelector
 from apps.users.models.user import User
 
-users = DynamicSelector(User).get(
+users = DynamicSelector(User).get_queryset(
     filters={"is_active": True, "email__icontains": "@example.com"},
     exclude={"is_staff": True},
     order_by=["-date_joined", "username"],
@@ -22,7 +22,7 @@ users = DynamicSelector(User).get(
 With no filters, all objects from the model's default manager are returned:
 
 ```python
-users = DynamicSelector(User).get()
+users = DynamicSelector(User).build()
 ```
 
 ## Related fields and boolean conditions
@@ -79,7 +79,7 @@ specific behavior when field names are supplied.
 ## Supported options
 
 - `filters` and `exclude`: mappings with Django lookup syntax, nested boolean
-  mappings, or Django `Q` objects.
+  mappings, or Django `Q` objects. Expressions inside `Q` are trusted Python inputs, not user-supplied filter data.
 - `order_by`: one field path or a sequence of field paths; prefix with `-`
   for descending order. Django's `?` random ordering is passed through.
 - `select_related`: validated single-valued relation paths.
@@ -96,3 +96,4 @@ application's selector or service before exposing results.
 Validation checks ORM metadata and registered lookups; it cannot guarantee
 that a particular database backend supports every lookup or `distinct(field)`
 combination. Database execution errors remain Django/database errors.
+\n\n`get_queryset()` and `build()` are the preferred entry points. `get()` remains as a compatibility alias, but is intentionally not named as the primary API because it does not retrieve a single model instance.\n
