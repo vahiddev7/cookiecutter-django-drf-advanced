@@ -1,6 +1,7 @@
 import pytest
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, Permission
+from django.contrib.contenttypes.models import ContentType
 from django.db import connection, models
 from django.db.models import Exists, OuterRef, Prefetch, Q
 
@@ -216,17 +217,12 @@ def test_selector_traverses_reverse_foreign_key_and_one_to_one(selector_related_
 def test_selector_traverses_a_deep_many_to_many_path():
     """Validate a many-to-many relation followed by a foreign-key relation."""
     group = Group.objects.create(name="Deep relation")
-    permission = group.permissions.model.objects.select_related("content_type").first()
-    if permission is None:
-        from django.contrib.auth.models import Permission
-        from django.contrib.contenttypes.models import ContentType
-
-        content_type = ContentType.objects.get_for_model(User)
-        permission = Permission.objects.create(
-            name="Selector test permission",
-            codename="selector_test_permission",
-            content_type=content_type,
-        )
+    content_type = ContentType.objects.get_for_model(User)
+    permission = Permission.objects.create(
+        name="Selector test permission",
+        codename="selector_test_permission",
+        content_type=content_type,
+    )
     group.permissions.add(permission)
 
     assert DynamicSelector(Group).get_queryset(
