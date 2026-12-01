@@ -275,13 +275,25 @@ jobs:
             exit 1
           fi
 
-      - name: Run integration tests on PostgreSQL and SQL Server
-        if: matrix.database_engine == 'postgresql' || matrix.database_engine == 'sqlserver'
+      - name: Run integration tests on PostgreSQL
+        if: matrix.database_engine == 'postgresql'
         working-directory: ${{ runner.temp }}/generated/ci_test_project
         run: >-
           docker compose run --rm --no-deps
           -e DB_TRUST_SERVER_CERTIFICATE=True app
           sh -c "python -m pip install --user pytest pytest-django && python -m pytest -q"
+
+      - name: Run SQL Server integration tests with isolated SA test credentials
+        if: matrix.database_engine == 'sqlserver'
+        working-directory: ${{ runner.temp }}/generated/ci_test_project
+        run: |
+          sa_password="$(sed -n 's/^DB_SA_PASSWORD=//p' .env)"
+          test -n "$sa_password"
+          docker compose run --rm --no-deps \
+            -e DB_USER=sa \
+            -e DB_PASSWORD="$sa_password" \
+            -e DB_TRUST_SERVER_CERTIFICATE=True \
+            app sh -c "python -m pip install --user pytest pytest-django && python -m pytest -q"
 
       - name: Run MySQL integration tests with isolated root test credentials
         if: matrix.database_engine == 'mysql'
