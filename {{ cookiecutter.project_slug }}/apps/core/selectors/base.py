@@ -141,10 +141,31 @@ class DynamicSelector:
             raise InvalidQueryOptionError(f"limit cannot exceed {self.MAX_LIMIT}.")
         if offset > self.MAX_OFFSET:
             raise InvalidQueryOptionError(f"offset cannot exceed {self.MAX_OFFSET}.")
-        if (limit is not None or offset) and not queryset.ordered:
-            raise InvalidQueryOptionError(
-                "Slicing requires an explicitly ordered QuerySet for deterministic results."
+        if limit is not None or offset:
+            if not queryset.ordered:
+                raise InvalidQueryOptionError(
+                    "Slicing requires an ordered QuerySet for deterministic results."
+                )
+            ordering = list(queryset.query.order_by)
+            if not ordering and queryset.query.default_ordering:
+                ordering = list(queryset.model._meta.ordering)
+            if any(item == "?" for item in ordering):
+                raise InvalidQueryOptionError(
+                    "Random ordering cannot be combined with deterministic slicing."
+                )
+            primary_key_names = {
+                "pk",
+                queryset.model._meta.pk.name,
+                queryset.model._meta.pk.attname,
+            }
+            has_primary_key_ordering = any(
+                isinstance(item, str) and item.lstrip("-") in primary_key_names
+                for item in ordering
             )
+            if not has_primary_key_ordering:
+                ordering.append("pk")
+            queryset = queryset.order_by(*ordering)
+
         if limit is not None:
             queryset = queryset[offset:offset + limit]
         elif offset:
