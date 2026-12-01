@@ -126,7 +126,7 @@ services:
     build:
       context: .
       dockerfile: docker/production/Dockerfile
-    command: sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput"
+    command: sh -c "python manage.py migrate --noinput && python manage.py createcachetable django_cache && python manage.py collectstatic --noinput"
     container_name: {{ cookiecutter.project_slug }}_migrate
     env_file:
       - .env
