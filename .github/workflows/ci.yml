@@ -263,8 +263,8 @@ jobs:
         working-directory: ${{ runner.temp }}/generated/ci_test_project
         run: docker compose run --rm migrate sh -c "python manage.py migrate --noinput"
 
-      - name: Run integration tests on PostgreSQL and SQL Server
-        if: matrix.database_engine == 'postgresql' || matrix.database_engine == 'sqlserver'
+      - name: Run integration tests on PostgreSQL, MySQL, and SQL Server
+        if: matrix.database_engine == 'postgresql' || matrix.database_engine == 'mysql' || matrix.database_engine == 'sqlserver'
         working-directory: ${{ runner.temp }}/generated/ci_test_project
         run: >-
           docker compose run --rm --no-deps app
