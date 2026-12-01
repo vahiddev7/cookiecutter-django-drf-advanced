@@ -76,7 +76,7 @@ services:
 
   {% if cookiecutter.cloud_storage == 'silo' %}
   silo:
-    image: docker.io/pgsty/silo:RELEASE.2026-10-26T00-00-00Z
+    image: docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z@sha256:c20d112390b9a9ce8c11b8af95ad35bcaa62f4759663c09c936cd8d2b511f329
     container_name: {{ cookiecutter.project_slug }}_silo
     restart: unless-stopped
     command: server /data --console-address ":9001"
