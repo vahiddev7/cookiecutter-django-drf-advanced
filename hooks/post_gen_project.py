@@ -49,11 +49,23 @@ if not env_file.exists() and env_example.exists():
         },
         "sqlserver": {
             "DB_NAME": database_identifier,
-            "DB_USER": "sa",
-            "DB_PASSWORD": database_password,
+            "DB_USER": database_identifier + "_app",
+            "DB_PASSWORD": "".join(
+                secrets.choice(string.ascii_letters + string.digits + "_-")
+                for _ in range(36)
+            ),
+            "DB_MIGRATION_USER": database_identifier + "_migrator",
+            "DB_MIGRATION_PASSWORD": "".join(
+                secrets.choice(string.ascii_letters + string.digits + "_-")
+                for _ in range(36)
+            ),
+            "DB_SA_PASSWORD": "".join(
+                secrets.choice(string.ascii_letters + string.digits + "_-")
+                for _ in range(36)
+            ),
             "DB_HOST": "localhost",
             "DB_PORT": "1433",
-            "DB_TRUST_SERVER_CERTIFICATE": "True",
+            "DB_TRUST_SERVER_CERTIFICATE": "False",
         },
     }.get(database_engine)
 
