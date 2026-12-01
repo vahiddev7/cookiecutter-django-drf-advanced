@@ -234,6 +234,15 @@ class DynamicSelector:
             elif isinstance(child, tuple) and len(child) == 2 and isinstance(child[0], str):
                 self._validate_path_depth(child[0], "filter")
                 validate_field_path(self.model, child[0])
+                value = child[1]
+                if (
+                    child[0].split("__")[-1] == "in"
+                    and isinstance(value, (list, tuple, set, frozenset))
+                    and len(value) > self.MAX_IN_VALUES
+                ):
+                    raise InvalidFilterError(
+                        f"IN lookups cannot contain more than {self.MAX_IN_VALUES} values."
+                    )
             elif isinstance(child, BaseExpression):
                 # Expressions may contain correlated subqueries and references whose
                 # field scope is not this model. They must be constructed by trusted code.
