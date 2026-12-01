@@ -1,0 +1,20 @@
+name: Container image digest validation
+
+on:
+  pull_request:
+    paths:
+      - "{{ cookiecutter.project_slug }}/docker-compose.yml"
+      - "{{ cookiecutter.project_slug }}/docker/**/Dockerfile"
+      - ".github/scripts/check_container_image_digests.py"
+      - ".github/workflows/container-image-digests.yml"
+      - "renovate.json"
+  workflow_dispatch:
+
+jobs:
+  verify-image-digests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify every generated image is pinned by sha256 digest
+        run: python .github/scripts/check_container_image_digests.py
