@@ -48,3 +48,22 @@ def test_registration_is_rate_limited():
 
     assert limited_response.status_code == 429
     cache.clear()
+
+
+@pytest.mark.django_db
+def test_refresh_is_rate_limited():
+    cache.clear()
+    client = APIClient()
+
+    responses = [
+        client.post(
+            "/api/auth/token/refresh/",
+            {"refresh": "not-a-valid-refresh-token"},
+            format="json",
+        )
+        for _ in range(11)
+    ]
+
+    assert all(response.status_code == 401 for response in responses[:10])
+    assert responses[10].status_code == 429
+    cache.clear()
