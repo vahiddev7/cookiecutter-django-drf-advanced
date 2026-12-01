@@ -36,17 +36,23 @@ def test_database_rejects_non_normalized_email_updates(email):
             User.objects.filter(pk=user.pk).update(email=email)
 
 
-
+@pytest.mark.parametrize(
+    "email",
+    [
+        "Mixed.Case@example.com",
+        " mixed.case@example.com ",
+    ],
+)
 @pytest.mark.django_db
-def test_bulk_create_cannot_bypass_email_normalization():
+def test_bulk_create_cannot_bypass_email_normalization(email):
     """Database constraints still apply when model.save() is bypassed."""
     with pytest.raises(IntegrityError):
         with transaction.atomic():
             User.objects.bulk_create(
                 [
                     User(
-                        username="bulk-uppercase-email",
-                        email="Mixed.Case@example.com",
+                        username="bulk-invalid-email",
+                        email=email,
                     )
                 ]
             )
