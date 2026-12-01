@@ -1,5 +1,4 @@
 from django.core.exceptions import FieldDoesNotExist
-from django.db import models
 
 from .exceptions import InvalidFilterError, InvalidQueryOptionError
 

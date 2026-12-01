@@ -4,7 +4,7 @@ A configurable **Django Cookiecutter template** for generating maintainable Pyth
 
 Use this repository as a **Django REST Framework project template** when you want a repeatable starting point for APIs without rebuilding the same project structure and infrastructure configuration for every service.
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Django](https://img.shields.io/badge/Django-5.2-092E20?logo=django&logoColor=white)](https://www.djangoproject.com/)
 [![Docker](https://img.shields.io/badge/Docker-supported-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 [![Cookiecutter](https://img.shields.io/badge/Cookiecutter-template-d4aa00)](https://cookiecutter.readthedocs.io/)
@@ -70,7 +70,16 @@ If you enabled Docker, run the command from the generated project directory:
 docker compose up --build
 ```
 
-For projects generated without Docker, install the development dependencies and follow the generated project's settings and application entry points.
+For projects generated without Docker, install the development dependencies, apply migrations, create the database cache table used by the default shared throttling cache, and start Django:
+
+```bash
+python -m pip install -r requirements/develop.txt
+python manage.py migrate
+python manage.py createcachetable django_cache
+python manage.py runserver
+```
+
+The `createcachetable` command is safe to repeat and must be run after migrations for each newly created database.
 
 ## Configuration options
 
@@ -175,7 +184,7 @@ Sentry is opt-in at project generation (`use_sentry=y`). When enabled, `config/s
 
 Choose `none` to keep uploaded media and collected static files on the local filesystem, or select `s3`, `silo`, `gcloud`, or `azure` during project generation. When a cloud provider is selected, the generated `config/settings/storage.py` keeps provider configuration separate from the base settings module and configures media and static files independently. With `none`, that file is not generated and Django uses its local filesystem defaults.
 
-Set the provider-specific variables in the deployment environment (see `.env.example`). AWS S3, Google Cloud Storage, and Azure Blob Storage are managed external services, so Docker Compose does not start replacement containers for them; the Django application connects to the configured provider endpoint using environment credentials or workload identity. For local S3-compatible development, select `silo`: only this option adds a pinned Silo container to Docker Compose, persists its data in a named volume, and initializes the configured bucket before Django migrations. The S3 API is available on port `9000` and its administration console on port `9001`; the generated `.env` contains unique local-development credentials. Set `AWS_S3_CUSTOM_DOMAIN` to the host and port reachable by browsers (default `localhost:9000`). For production, use TLS, private networking, dedicated least-privilege application credentials instead of root credentials, and managed secrets. Silo is an independent community-maintained MinIO fork, not an official MinIO product. Google Cloud Storage uses Application Default Credentials. Azure credentials should also be supplied through a secret manager or workload identity where supported.
+Set the provider-specific variables in the deployment environment (see `.env.example`). AWS S3, Google Cloud Storage, and Azure Blob Storage are managed external services, so Docker Compose does not start replacement containers for them; the Django application connects to the configured provider endpoint using environment credentials or workload identity. For local S3-compatible development, select `silo`: only this option adds a pinned Silo container to Docker Compose, persists its data in a named volume, and initializes the configured bucket before Django migrations. The S3 API is bound to `127.0.0.1:9000` and its administration console to `127.0.0.1:9001`; the generated `.env` contains unique local-development credentials. Both ports are reachable from the host for local development only and are not published on public interfaces. Set `AWS_S3_CUSTOM_DOMAIN` to the host and port reachable by browsers (default `localhost:9000`). For production, use TLS, private networking, dedicated least-privilege application credentials instead of root credentials, and managed secrets. Silo is an independent community-maintained MinIO fork, not an official MinIO product. Google Cloud Storage uses Application Default Credentials. Azure credentials should also be supplied through a secret manager or workload identity where supported.
 
 Run `python manage.py collectstatic` after configuring the selected provider. Ensure the bucket/container permissions, CORS rules, and public/private access policy match your application. Do not commit cloud credentials.
 

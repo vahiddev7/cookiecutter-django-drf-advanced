@@ -55,6 +55,12 @@ Silo is a community-maintained S3-compatible service and is not an official MinI
 
 Optional features may add or omit settings modules, dependencies, services, and application code. After generation, inspect the resulting project rather than assuming every optional component exists.
 
+## Cloud-storage networking
+
+When AWS S3, Silo, Google Cloud Storage, or Azure Blob Storage is selected, Django's storage backend generates provider URLs for media and static assets. The generated Docker Compose stack therefore does not mount local static/media volumes, and Nginx does not expose local `/static/` or `/media/` aliases. Local filesystem storage retains the shared volumes and Nginx aliases.
+
+Silo is intended for local/self-hosted S3-compatible storage. Its S3 API is published to the host only at `127.0.0.1:9000`, and its administration console only at `127.0.0.1:9001`; Django containers reach it through the private Compose network. Do not publish these ports on public interfaces. For production object storage, use TLS, private networking, least-privilege application credentials, and managed secrets.
+
 
 ## SQL Server refresh-token replay protection
 
