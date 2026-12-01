@@ -6,7 +6,12 @@ This project follows [Semantic Versioning](https://semver.org/). Release entries
 
 ## [Unreleased]
 
-No unreleased changes are currently recorded.
+### Security
+- Upgrade Django to 5.2.17, Pillow to 13.0.0, and Django REST Framework to 3.18.2 after dependency auditing identified vulnerabilities in the previous pinned releases.
+
+### Changed
+- Require Python 3.11 or newer for generated projects to align with the supported Pillow release range.
+- Add generated dependency vulnerability auditing for minimal and full-featured configurations.
 
 ## [0.1.0] - 2026-11-02
 
