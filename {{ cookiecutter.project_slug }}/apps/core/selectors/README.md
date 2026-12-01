@@ -8,7 +8,7 @@ passing them to the ORM.
 
 ```python
 from apps.core.selectors import DynamicSelector
-from apps.users.models import User
+from apps.users.models.user import User
 
 users = DynamicSelector(User).get(
     filters={"is_active": True, "email__icontains": "@example.com"},
