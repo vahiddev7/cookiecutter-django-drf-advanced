@@ -121,6 +121,7 @@ def test_selector_applies_exclude_ordering_and_deterministic_slicing():
         limit=1,
     )
     assert list(queryset.values_list("username", flat=True)) == ["charlie"]
+    assert queryset.query.order_by == ("username", "pk")
 
 
 @pytest.mark.django_db
@@ -273,3 +274,9 @@ def test_selector_bounds_offset_and_relation_option_count():
 
     with pytest.raises(InvalidQueryOptionError, match="select_related cannot contain"):
         DynamicSelector(User).get_queryset(select_related=["id"] * 21)
+
+
+def test_selector_rejects_random_ordering_when_slicing():
+    """Reject random ordering because it cannot produce stable offset pages."""
+    with pytest.raises(InvalidQueryOptionError, match="Random ordering"):
+        DynamicSelector(User).get_queryset(order_by="?", limit=10)
