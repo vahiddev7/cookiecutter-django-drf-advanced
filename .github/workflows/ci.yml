@@ -378,6 +378,8 @@ jobs:
           python manage.py makemigrations --check --dry-run
           python manage.py migrate --noinput
           pytest -q
+          bash scripts/start_app.sh audit_demo
+          python manage.py check
   pairwise-configurations:
     runs-on: ubuntu-latest
     timeout-minutes: 30
