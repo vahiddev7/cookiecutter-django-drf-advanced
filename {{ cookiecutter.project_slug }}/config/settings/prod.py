@@ -11,7 +11,9 @@ SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
 # Enable HTTPS redirect only when requests reach Django with the correct
 # scheme. Behind a TLS-terminating proxy, explicitly trust its forwarded
-# protocol header using TRUST_PROXY_SSL_HEADER=True.
+# protocol header using TRUST_PROXY_SSL_HEADER=True. The generated Nginx proxy only accepts a
+# normalized X-Forwarded-Proto value and is bound to loopback by Compose; keep
+# it reachable only by the trusted TLS-terminating proxy.
 SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=False)
 if env.bool("TRUST_PROXY_SSL_HEADER", default=False):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

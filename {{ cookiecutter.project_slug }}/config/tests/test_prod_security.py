@@ -17,6 +17,11 @@ def test_https_redirect_and_hsts_are_opt_in_by_default():
     assert prod.SECURE_HSTS_PRELOAD is False
     assert not hasattr(prod, "SECURE_PROXY_SSL_HEADER")
 
+def test_proxy_ssl_header_is_not_trusted_by_default():
+    # A forwarded protocol is trusted only after an operator explicitly opts in.
+    assert not hasattr(prod, "SECURE_PROXY_SSL_HEADER")
+
+
 def test_clickjacking_middleware_is_enabled():
     """Ensure X_FRAME_OPTIONS is enforced by Django middleware."""
     assert (
