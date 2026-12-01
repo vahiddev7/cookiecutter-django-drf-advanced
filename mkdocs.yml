@@ -61,6 +61,7 @@ nav:
   - Operations:
       - Production checklist: operations/production.md
   - Project:
+      - Releases: project/releasing.md
       - Changelog: project/changelog.md
       - Contributing: project/contributing.md
       - Security: project/security.md
