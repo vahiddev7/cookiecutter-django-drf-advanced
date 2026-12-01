@@ -185,6 +185,15 @@ jobs:
               assert "from .storage import STORAGES" not in Path("config/settings/base.py").read_text()
           elif os.environ["CLOUD_STORAGE"] in {"s3", "silo"}:
               assert storage_settings.is_file()
+              if os.environ["USE_DOCKER"] == "y":
+                  compose = Path("docker-compose.yml").read_text()
+                  nginx = Path("docker/nginx/conf.d/default.conf").read_text()
+                  assert "static_data:/app/staticfiles" not in compose
+                  assert "media_data:/app/media" not in compose
+                  assert "static_data:" not in compose
+                  assert "media_data:" not in compose
+                  assert 'location /static/' not in nginx
+                  assert 'location /media/' not in nginx
               from config.settings.base import STORAGES
               assert STORAGES["default"]["BACKEND"] == "storages.backends.s3.S3Storage"
               assert STORAGES["staticfiles"]["BACKEND"] == "storages.backends.s3.S3Storage"
@@ -194,6 +203,10 @@ jobs:
                   env_file = Path(".env").read_text()
                   assert "pgsty/silo:RELEASE.2026-11-12T00-00-00Z" in compose
                   assert "silo-init:" in compose
+                  assert '"127.0.0.1:9000:9000"' in compose
+                  assert '"127.0.0.1:9001:9001"' in compose
+                  assert '"9000:9000"' not in compose
+                  assert '"9001:9001"' not in compose
                   assert "./docker/silo-init.py:/silo-init.py:ro" in compose
                   assert Path("docker/silo-init.py").is_file()
                   assert "silo_data:/data" in compose
