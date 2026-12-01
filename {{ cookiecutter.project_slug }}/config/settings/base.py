@@ -179,9 +179,9 @@ SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=5),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
     {% if cookiecutter.database_engine == "sqlserver" %}
-    # mssql-django cannot alter AutoField to BigAutoField, as required by
-    # SimpleJWT's token blacklist migration 0008.
-    "ROTATE_REFRESH_TOKENS": False,
+    # SQL Server uses a cache-backed one-time JTI claim because the
+    # SimpleJWT blacklist migration is incompatible with mssql-django.
+    "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": False,
     {% else %}
     "ROTATE_REFRESH_TOKENS": True,
