@@ -97,6 +97,8 @@ def validate_relation_path(model, path, *, allow_many=True):
         if current_model is None:
             raise InvalidQueryOptionError(f"Cannot traverse relation path {path!r}.")
 
+    return current_model
+
 
 def validate_projection_path(model, path):
     """Validate a field path accepted by QuerySet.only() or QuerySet.defer()."""
