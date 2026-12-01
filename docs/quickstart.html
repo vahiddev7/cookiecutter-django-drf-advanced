@@ -14,7 +14,10 @@
 <p>Answer the prompts to choose a project name and optional integrations. For a reproducible setup, use a published release tag with the <code>--checkout</code> option as described in the <a href="releasing.html#using-a-pinned-template-version">version-pinning guide</a>. See the <a href="configuration.html">Django template configuration guide</a> for an overview of the available options.</p>
 <h2>3. Review environment settings</h2><p>The generated project includes an <code>.env.example</code>. Review the generated local environment values, database credentials, and service URLs before running the application. Never commit production secrets or a real <code>.env</code> file.</p>
 <h2>4. Start the project</h2><p>If Docker was enabled during generation, start the containers from the generated project directory:</p><pre><code>docker compose up --build</code></pre>
-<p>If Docker was not selected, install the generated development dependencies and follow the project's local setup instructions.</p>
+<p>If Docker was not selected, install the generated development dependencies and initialize the database before starting Django:</p><pre><code>python -m pip install -r requirements/develop.txt
+python manage.py migrate
+python manage.py createcachetable django_cache
+python manage.py runserver</code></pre><p>The default shared throttling cache uses Django's database cache backend. Run <code>createcachetable django_cache</code> once for each newly created database after applying migrations; the command is safe to repeat.</p>
 <h2>5. Create a Django application</h2><p>Generated projects include an app-generation script. For example:</p><pre><code>./scripts/start_app.sh blog</code></pre>
 <p>Review the generated application and add only the modules needed for its responsibilities.</p>
 <div class="note">Before production use, review allowed hosts, secret management, database access, API permissions, CORS, CSRF, HTTPS, and deployment-specific settings.</div>
