@@ -226,7 +226,7 @@ def test_selector_traverses_a_deep_many_to_many_path():
     group.permissions.add(permission)
 
     assert DynamicSelector(Group).get_queryset(
-        filters={"permissions__content_type__app_label": "auth"}
+        filters={"permissions__content_type__app_label": "users"}
     ).filter(pk=group.pk).exists()
 
 
