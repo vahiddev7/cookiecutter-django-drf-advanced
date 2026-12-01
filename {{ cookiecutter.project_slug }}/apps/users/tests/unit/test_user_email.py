@@ -1,5 +1,5 @@
 import pytest
-from django.db import IntegrityError, connection, transaction
+from django.db import IntegrityError, transaction
 
 from apps.users.models import User
 
@@ -18,16 +18,7 @@ def test_user_save_normalizes_email():
 @pytest.mark.parametrize(
     "email",
     [
-        pytest.param(
-            "Mixed.Case@example.com",
-            marks=pytest.mark.skipif(
-                connection.vendor in {"microsoft", "mysql"},
-                reason=(
-                    "The default SQL Server and MySQL collations are case-insensitive, "
-                    "so equality checks cannot detect letter casing."
-                ),
-            ),
-        ),
+        "Mixed.Case@example.com",
         " mixed.case@example.com ",
     ],
 )
@@ -43,3 +34,19 @@ def test_database_rejects_non_normalized_email_updates(email):
     with pytest.raises(IntegrityError):
         with transaction.atomic():
             User.objects.filter(pk=user.pk).update(email=email)
+
+
+
+@pytest.mark.django_db
+def test_bulk_create_cannot_bypass_email_normalization():
+    """Database constraints still apply when model.save() is bypassed."""
+    with pytest.raises(IntegrityError):
+        with transaction.atomic():
+            User.objects.bulk_create(
+                [
+                    User(
+                        username="bulk-uppercase-email",
+                        email="Mixed.Case@example.com",
+                    )
+                ]
+            )
