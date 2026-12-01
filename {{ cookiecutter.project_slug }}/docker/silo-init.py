@@ -4,7 +4,6 @@ import time
 
 from minio import Minio
 from minio.credentials import StaticProvider
-from minio.error import S3Error
 from minio.minioadmin import MinioAdmin
 
 endpoint = os.environ["AWS_S3_ENDPOINT_URL"].removeprefix("http://").removeprefix("https://")
@@ -28,19 +27,8 @@ admin = MinioAdmin(
     secure=False,
 )
 
-for attempt in range(60):
-    try:
-        if not s3_admin.bucket_exists(bucket):
-            s3_admin.make_bucket(bucket)
-        break
-    except Exception:
-        if attempt == 59:
-            raise
-        time.sleep(2)
-
-# Scope all S3 permissions to the one application bucket. This is the minimum
-# bucket/object surface needed by django-storages for listing, HEAD/GET, upload,
-# delete, and multipart upload cleanup.
+# PUT-style admin operations make this bootstrap repeatable. The same generated
+# app credentials are retained in .env across normal Compose restarts.
 policy = {
     "Version": "2012-10-17",
     "Statement": [
@@ -67,10 +55,19 @@ policy = {
     ],
 }
 
-# PUT-style admin operations make this bootstrap repeatable. The same generated
-# app credentials are retained in .env across normal Compose restarts.
-admin.policy_add(policy_name, policy=policy)
-admin.user_add(app_user, app_password)
-admin.policy_set(policy_name, user=app_user)
+# Silo's readiness probe may pass before IAM is fully initialized. Retry bucket
+# and IAM provisioning together; each operation is safe to repeat.
+for attempt in range(60):
+    try:
+        if not s3_admin.bucket_exists(bucket):
+            s3_admin.make_bucket(bucket)
+        admin.policy_add(policy_name, policy=policy)
+        admin.user_add(app_user, app_password)
+        admin.policy_set(policy_name, user=app_user)
+        break
+    except Exception:
+        if attempt == 59:
+            raise
+        time.sleep(2)
 
 print(f"Silo bucket {bucket!r} and scoped application identity are ready.")
