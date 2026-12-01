@@ -1,4 +1,4 @@
-Django==5.2.13
+Django==5.2.17
 django-environ==0.13.0
 
 {% if cookiecutter.database_engine == 'postgresql' %}
@@ -10,7 +10,7 @@ mssql-django==2.0.0
 {% endif %}
 
 {% if cookiecutter.use_drf == 'y' %}
-djangorestframework==3.17.1
+djangorestframework==3.18.2
 djangorestframework_simplejwt==5.5.1
 django-filter==25.2
 {% endif %}
@@ -18,7 +18,7 @@ django-filter==25.2
 django-extensions==4.1
 django-cors-headers==4.9.0
 django-storages==1.14.6
-pillow==12.2.0
+pillow==13.0.0
 requests==2.33.1
 persiantools==5.5.0
 
