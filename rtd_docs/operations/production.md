@@ -40,6 +40,7 @@ The generated project is a starting point. Review these areas before deploying i
 
 - The generated project exposes a minimal GET-only `/health/` liveness endpoint. Keep it free of secrets, dependency versions, database details, and other diagnostic internals; add a separate authenticated operational diagnostics surface only if the deployment requires one.
 
+
 - Review default API permissions, authentication, throttling, and object-level access. For SQL Server projects, retain the shared database cache and initialize its table: the custom refresh-token replay protection depends on that shared cache.
 - Avoid logging secrets, tokens, or unnecessary personal information.
 - Configure error monitoring and alerting appropriate to the service.
