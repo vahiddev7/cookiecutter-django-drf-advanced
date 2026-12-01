@@ -16,6 +16,6 @@ jobs:
 
       - name: Validate generated Nginx configuration syntax
         run: |
-          docker run --rm \
+          docker run --rm --add-host app:127.0.0.1 \
             -v "$PWD/{{ cookiecutter.project_slug }}/docker/nginx/conf.d:/etc/nginx/conf.d:ro" \
             nginx:1.29-alpine nginx -t
