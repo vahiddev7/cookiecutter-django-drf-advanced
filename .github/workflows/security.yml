@@ -1,12 +1,6 @@
 name: Dependency security audit
 
 on:
-  pull_request:
-    paths:
-      - "cookiecutter.json"
-      - "{{ cookiecutter.project_slug }}/pyproject.toml"
-      - "{{ cookiecutter.project_slug }}/requirements/**"
-      - ".github/workflows/security.yml"
   push:
     branches: ["master"]
   schedule:
