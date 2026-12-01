@@ -173,6 +173,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "login": "5/minute",
         "register": "3/hour",
+        "refresh": "10/minute",
     },
 }
 SIMPLE_JWT = {
