@@ -61,6 +61,7 @@ nav:
   - Operations:
       - Production checklist: operations/production.md
       - Backup and restore: operations/backup-restore.md
+      - Celery operations: operations/celery.md
   - Project:
       - Changelog: project/changelog.md
       - Contributing: project/contributing.md
