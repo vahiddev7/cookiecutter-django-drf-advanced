@@ -276,9 +276,9 @@ jobs:
         run: |
           mysql_root_password="$(sed -n 's/^MYSQL_ROOT_PASSWORD=//p' .env)"
           test -n "$mysql_root_password"
-          docker compose run --rm --no-deps
-            -e DB_USER=root
-            -e DB_PASSWORD="$mysql_root_password"
+          docker compose run --rm --no-deps \
+            -e DB_USER=root \
+            -e DB_PASSWORD="$mysql_root_password" \
             app sh -c "python -m pip install --user pytest pytest-django && python -m pytest -q"
 
       - name: Stop Docker services
