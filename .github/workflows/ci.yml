@@ -408,3 +408,46 @@ jobs:
 
       - name: Generate and validate pairwise configuration set
         run: python .github/scripts/check_pairwise_cookiecutter_configs.py
+
+  dependency-audit:
+    name: Audit ${{ matrix.name }} dependency set
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: minimal
+            project_slug: audit_minimal
+            project_name: "Dependency Audit Minimal"
+            options: "use_drf=n use_swagger=n use_docker=n database_engine=sqlite use_celery=n celery_broker=redis use_sentry=n cloud_storage=none"
+          - name: full
+            project_slug: audit_full
+            project_name: "Dependency Audit Full"
+            options: "use_drf=y use_swagger=y use_docker=y database_engine=postgresql use_celery=y celery_broker=redis use_sentry=y cloud_storage=s3"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Cookiecutter and pip-audit
+        run: python -m pip install --upgrade pip cookiecutter pip-audit
+
+      - name: Generate project
+        env:
+          PROJECT_NAME: ${{ matrix.project_name }}
+          PROJECT_SLUG: ${{ matrix.project_slug }}
+          OPTIONS: ${{ matrix.options }}
+        run: |
+          read -r -a option_args <<< "$OPTIONS"
+          cookiecutter --no-input . --output-dir "$RUNNER_TEMP/audit" project_name="$PROJECT_NAME" project_slug="$PROJECT_SLUG" author_name="Security CI" "${option_args[@]}"
+
+      - name: Install generated development dependencies
+        working-directory: ${{ runner.temp }}/audit/${{ matrix.project_slug }}
+        run: python -m pip install -r requirements/develop.txt
+
+      - name: Audit generated dependency graph
+        working-directory: ${{ runner.temp }}/audit/${{ matrix.project_slug }}
+        run: pip-audit --strict -r requirements/develop.txt
