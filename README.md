@@ -70,7 +70,16 @@ If you enabled Docker, run the command from the generated project directory:
 docker compose up --build
 ```
 
-For projects generated without Docker, install the development dependencies and follow the generated project's settings and application entry points.
+For projects generated without Docker, install the development dependencies, apply migrations, create the database cache table used by the default shared throttling cache, and start Django:
+
+```bash
+python -m pip install -r requirements/develop.txt
+python manage.py migrate
+python manage.py createcachetable django_cache
+python manage.py runserver
+```
+
+The `createcachetable` command is safe to repeat and must be run after migrations for each newly created database.
 
 ## Configuration options
 
