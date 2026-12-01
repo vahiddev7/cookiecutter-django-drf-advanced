@@ -21,9 +21,9 @@ def test_user_save_normalizes_email():
         pytest.param(
             "Mixed.Case@example.com",
             marks=pytest.mark.skipif(
-                connection.vendor == "microsoft",
+                connection.vendor in {"microsoft", "mysql"},
                 reason=(
-                    "The default SQL Server collation is case-insensitive, "
+                    "The default SQL Server and MySQL collations are case-insensitive, "
                     "so equality checks cannot detect letter casing."
                 ),
             ),

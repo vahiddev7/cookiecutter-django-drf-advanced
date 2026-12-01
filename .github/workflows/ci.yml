@@ -208,6 +208,10 @@ jobs:
               assert Path("static/swagger").is_dir()
           PY
 
+      - name: Verify dependency manifests stay synchronized
+        working-directory: ${{ runner.temp }}/generated/ci_test_project
+        run: python scripts/check_dependency_sync.py
+
       - name: Django system checks
         working-directory: ${{ runner.temp }}/generated/ci_test_project
         run: python manage.py check
@@ -265,6 +269,17 @@ jobs:
         run: >-
           docker compose run --rm --no-deps app
           sh -c "python -m pip install --user pytest pytest-django && python -m pytest -q"
+
+      - name: Run MySQL integration tests with isolated root test credentials
+        if: matrix.database_engine == 'mysql'
+        working-directory: ${{ runner.temp }}/generated/ci_test_project
+        run: |
+          mysql_root_password="$(sed -n 's/^MYSQL_ROOT_PASSWORD=//p' .env)"
+          test -n "$mysql_root_password"
+          docker compose run --rm --no-deps \
+            -e DB_USER=root \
+            -e DB_PASSWORD="$mysql_root_password" \
+            app sh -c "python -m pip install --user pytest pytest-django && python -m pytest -q"
 
       - name: Stop Docker services
         if: always() && matrix.use_docker == 'y'

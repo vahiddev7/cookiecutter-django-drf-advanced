@@ -5,11 +5,11 @@ echo "Running project ....."
 
 export DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-config.settings.prod}"
 
-if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
+if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then
     python manage.py migrate
 fi
 
-if [ "${RUN_COLLECTSTATIC:-true}" = "true" ]; then
+if [ "${RUN_COLLECTSTATIC:-false}" = "true" ]; then
     python manage.py collectstatic --noinput
 fi
 

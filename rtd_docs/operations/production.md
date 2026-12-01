@@ -20,6 +20,10 @@ The generated project is a starting point. Review these areas before deploying i
 
 ## Database and background work
 
+- Run schema migrations once per deployment, before starting or scaling application replicas. Do not run migrations concurrently from every web or worker process.
+- The generated Compose stack uses the one-shot `migrate` service as the migration/collectstatic owner; the web service waits for it to complete. Keep this as a single service and do not scale it.
+- The production container entrypoint does not run migrations or collectstatic by default. Set `RUN_MIGRATIONS=True` or `RUN_COLLECTSTATIC=True` only for a deliberately single-instance workflow; for orchestrated deployments, use a dedicated release/migration job.
+- Use backward-compatible, expand/contract migrations when deploying multiple application versions.
 - Test migrations against the production database engine.
 - Back up persistent data and periodically test restoration.
 - Configure Celery worker concurrency, retries, timeouts, and monitoring for the workload.
