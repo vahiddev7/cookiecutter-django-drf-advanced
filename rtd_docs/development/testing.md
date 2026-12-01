@@ -8,9 +8,9 @@ Tests should provide fast feedback during development and confidence at integrat
 apps/
 └── example/
     └── tests/
-        ├── unit_test/
-        ├── integration_test/
-        └── e2e_test/
+        ├── unit/
+        ├── integration/
+        └── e2e/
 ```
 
 Use the naming and directory conventions established by the generated project. Keep test ownership close to the code under test.
