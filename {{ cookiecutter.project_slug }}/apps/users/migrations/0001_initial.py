@@ -4,6 +4,7 @@ import django.contrib.auth.models
 import django.contrib.auth.validators
 import django.utils.timezone
 from django.db import migrations, models
+from django.db.models.expressions import RawSQL
 from django.db.models.functions import Collate, Lower, Trim
 
 
@@ -70,7 +71,11 @@ class Migration(migrations.Migration):
                     {% if cookiecutter.database_engine == "mysql" %}
                     email=Collate(Lower(Trim("email")), "utf8mb4_bin"),
                     {% elif cookiecutter.database_engine == "sqlserver" %}
-                    email=Collate(Lower(Trim("email")), "Latin1_General_100_BIN2"),
+                    RawSQL(
+                        "CONVERT(varbinary(max), [email]) = CONVERT(varbinary(max), LOWER(LTRIM(RTRIM([email]))))",
+                        params=[],
+                        output_field=models.BooleanField(),
+                    ),
                     {% else %}
                     email=Lower(Trim("email")),
                     {% endif %}
