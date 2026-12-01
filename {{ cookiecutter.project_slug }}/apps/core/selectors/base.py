@@ -80,7 +80,16 @@ class DynamicSelector:
                     validate_relation_path(self.model, lookup)
                 elif isinstance(lookup, Prefetch):
                     self._validate_path_depth(lookup.prefetch_through, "prefetch_related")
-                    validate_relation_path(self.model, lookup.prefetch_through)
+                    related_model = validate_relation_path(
+                        self.model, lookup.prefetch_through
+                    )
+                    if (
+                        lookup.queryset is not None
+                        and lookup.queryset.model is not related_model
+                    ):
+                        raise InvalidQueryOptionError(
+                            "Prefetch queryset model must match the target relation model."
+                        )
                 else:
                     raise InvalidQueryOptionError(
                         "prefetch_related items must be relation paths or Prefetch objects."
