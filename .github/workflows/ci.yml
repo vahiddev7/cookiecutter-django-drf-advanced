@@ -264,7 +264,7 @@ jobs:
       - name: Run migrations against the selected database
         if: matrix.use_docker == 'y'
         working-directory: ${{ runner.temp }}/generated/ci_test_project
-        run: docker compose run --rm -e DB_TRUST_SERVER_CERTIFICATE=True migrate sh -c "python manage.py migrate --noinput"
+        run: docker compose run --rm -e DB_TRUST_SERVER_CERTIFICATE=True migrate sh -c "python manage.py migrate --noinput && python manage.py createcachetable django_cache"
 
       - name: Verify SQL Server runtime login cannot create tables
         if: matrix.database_engine == 'sqlserver'
