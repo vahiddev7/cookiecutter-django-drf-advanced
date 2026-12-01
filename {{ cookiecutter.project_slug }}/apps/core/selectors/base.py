@@ -18,7 +18,10 @@ class DynamicSelector:
     MAX_FILTERS = 100
     MAX_CONDITION_DEPTH = 10
     MAX_RELATION_DEPTH = 5
+    MAX_QUERY_OPTIONS = 20
+    MAX_IN_VALUES = 1000
     MAX_LIMIT = 1000
+    MAX_OFFSET = 100000
 
     def __init__(self, model, queryset=None):
         """Initialize the selector with a model and an optional base QuerySet."""
@@ -56,6 +59,7 @@ class DynamicSelector:
 
         if order_by is not None:
             ordering = self._normalize_string_sequence(order_by, "order_by")
+            self._validate_option_count(ordering, "order_by")
             for item in ordering:
                 field_path = item[1:] if item.startswith("-") else item
                 if field_path == "?":
@@ -66,6 +70,7 @@ class DynamicSelector:
 
         if select_related is not None:
             relations = self._normalize_string_sequence(select_related, "select_related")
+            self._validate_option_count(relations, "select_related")
             for relation in relations:
                 self._validate_path_depth(relation, "select_related")
                 validate_relation_path(self.model, relation, allow_many=False)
@@ -74,6 +79,7 @@ class DynamicSelector:
 
         if prefetch_related is not None:
             lookups = self._normalize_prefetch(prefetch_related)
+            self._validate_option_count(lookups, "prefetch_related")
             for lookup in lookups:
                 if isinstance(lookup, str):
                     self._validate_path_depth(lookup, "prefetch_related")
@@ -99,6 +105,7 @@ class DynamicSelector:
 
         if only is not None:
             fields = self._normalize_string_sequence(only, "only")
+            self._validate_option_count(fields, "only")
             for field in fields:
                 self._validate_path_depth(field, "only")
                 validate_projection_path(self.model, field)
@@ -107,6 +114,7 @@ class DynamicSelector:
 
         if defer is not None:
             fields = self._normalize_string_sequence(defer, "defer")
+            self._validate_option_count(fields, "defer")
             for field in fields:
                 self._validate_path_depth(field, "defer")
                 validate_projection_path(self.model, field)
@@ -117,6 +125,7 @@ class DynamicSelector:
             queryset = queryset.distinct()
         elif isinstance(distinct, (list, tuple)):
             fields = self._normalize_string_sequence(distinct, "distinct")
+            self._validate_option_count(fields, "distinct")
             if not fields:
                 raise InvalidQueryOptionError("distinct field sequence cannot be empty.")
             for field in fields:
@@ -130,6 +139,8 @@ class DynamicSelector:
         self._validate_slice(offset, "offset", allow_none=False)
         if limit is not None and limit > self.MAX_LIMIT:
             raise InvalidQueryOptionError(f"limit cannot exceed {self.MAX_LIMIT}.")
+        if offset > self.MAX_OFFSET:
+            raise InvalidQueryOptionError(f"offset cannot exceed {self.MAX_OFFSET}.")
         if (limit is not None or offset) and not queryset.ordered:
             raise InvalidQueryOptionError(
                 "Slicing requires an explicitly ordered QuerySet for deterministic results."
@@ -193,6 +204,15 @@ class DynamicSelector:
                 validate_field_path(self.model, key)
                 ordinary[key] = value
 
+        for lookup, value in ordinary.items():
+            if (
+                lookup.split("__")[-1] == "in"
+                and isinstance(value, (list, tuple, set, frozenset))
+                and len(value) > self.MAX_IN_VALUES
+            ):
+                raise InvalidFilterError(
+                    f"IN lookups cannot contain more than {self.MAX_IN_VALUES} values."
+                )
         if ordinary:
             result &= Q(**ordinary)
         return result
@@ -226,6 +246,13 @@ class DynamicSelector:
         if len(path.split("__")) > self.MAX_RELATION_DEPTH + 1:
             raise InvalidQueryOptionError(
                 f"{option} paths cannot exceed {self.MAX_RELATION_DEPTH} relation traversals."
+            )
+
+    def _validate_option_count(self, values, option):
+        """Limit the number of query optimization paths supplied in one call."""
+        if len(values) > self.MAX_QUERY_OPTIONS:
+            raise InvalidQueryOptionError(
+                f"{option} cannot contain more than {self.MAX_QUERY_OPTIONS} entries."
             )
 
     @staticmethod
