@@ -12,6 +12,21 @@ project_slug = "{{ cookiecutter.project_slug }}"
 
 database_identifier = re.sub(r"[^A-Za-z0-9_]", "_", project_slug)
 
+
+def generate_sql_password():
+    """Generate a SQL Server-compatible password with all required character classes."""
+    alphabet = string.ascii_letters + string.digits + "_-"
+    characters = [
+        secrets.choice(string.ascii_uppercase),
+        secrets.choice(string.ascii_lowercase),
+        secrets.choice(string.digits),
+        secrets.choice("_-"),
+    ]
+    characters.extend(secrets.choice(alphabet) for _ in range(32))
+    secrets.SystemRandom().shuffle(characters)
+    return "".join(characters)
+
+
 env_file = project_dir / ".env"
 env_example = project_dir / ".env.example"
 if not env_file.exists() and env_example.exists():
@@ -50,19 +65,10 @@ if not env_file.exists() and env_example.exists():
         "sqlserver": {
             "DB_NAME": database_identifier,
             "DB_USER": database_identifier + "_app",
-            "DB_PASSWORD": "".join(
-                secrets.choice(string.ascii_letters + string.digits + "_-")
-                for _ in range(36)
-            ),
+            "DB_PASSWORD": generate_sql_password(),
             "DB_MIGRATION_USER": database_identifier + "_migrator",
-            "DB_MIGRATION_PASSWORD": "".join(
-                secrets.choice(string.ascii_letters + string.digits + "_-")
-                for _ in range(36)
-            ),
-            "DB_SA_PASSWORD": "".join(
-                secrets.choice(string.ascii_letters + string.digits + "_-")
-                for _ in range(36)
-            ),
+            "DB_MIGRATION_PASSWORD": generate_sql_password(),
+            "DB_SA_PASSWORD": generate_sql_password(),
             "DB_HOST": "localhost",
             "DB_PORT": "1433",
             "DB_TRUST_SERVER_CERTIFICATE": "False",
