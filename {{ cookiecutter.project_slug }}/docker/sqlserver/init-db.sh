@@ -40,25 +40,30 @@ escaped_db="$DB_NAME"
   -v DB_NAME="$escaped_db" APP_USER="$DB_USER" APP_PASSWORD="$DB_PASSWORD" \
      MIGRATION_USER="$DB_MIGRATION_USER" MIGRATION_PASSWORD="$DB_MIGRATION_PASSWORD" \
   -Q "
-IF DB_ID(N'$(DB_NAME)') IS NULL
-    EXEC(N'CREATE DATABASE [' + REPLACE('$(DB_NAME)', ']', ']]') + N']');
+IF DB_ID(N'\$(DB_NAME)') IS NULL
+    CREATE DATABASE [\$(DB_NAME)];
 
-IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'$(APP_USER)')
-    CREATE LOGIN [$(APP_USER)] WITH PASSWORD = '$(APP_PASSWORD)';
-IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'$(MIGRATION_USER)')
-    CREATE LOGIN [$(MIGRATION_USER)] WITH PASSWORD = '$(MIGRATION_PASSWORD)';
+IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'\$(APP_USER)')
+    CREATE LOGIN [\$(APP_USER)] WITH PASSWORD = '\$(APP_PASSWORD)';
+IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'\$(MIGRATION_USER)')
+    CREATE LOGIN [\$(MIGRATION_USER)] WITH PASSWORD = '\$(MIGRATION_PASSWORD)';
 
-USE [$(DB_NAME)];
+USE [\$(DB_NAME)];
 
-IF DATABASE_PRINCIPAL_ID(N'$(APP_USER)') IS NULL
-    CREATE USER [$(APP_USER)] FOR LOGIN [$(APP_USER)];
-IF DATABASE_PRINCIPAL_ID(N'$(MIGRATION_USER)') IS NULL
-    CREATE USER [$(MIGRATION_USER)] FOR LOGIN [$(MIGRATION_USER)];
+IF DATABASE_PRINCIPAL_ID(N'\$(APP_USER)') IS NULL
+    CREATE USER [\$(APP_USER)] FOR LOGIN [\$(APP_USER)];
+IF DATABASE_PRINCIPAL_ID(N'\$(MIGRATION_USER)') IS NULL
+    CREATE USER [\$(MIGRATION_USER)] FOR LOGIN [\$(MIGRATION_USER)];
 
-ALTER ROLE [db_datareader] ADD MEMBER [$(APP_USER)];
-ALTER ROLE [db_datawriter] ADD MEMBER [$(APP_USER)];
-ALTER ROLE [db_datareader] ADD MEMBER [$(MIGRATION_USER)];
-ALTER ROLE [db_datawriter] ADD MEMBER [$(MIGRATION_USER)];
-ALTER ROLE [db_ddladmin] ADD MEMBER [$(MIGRATION_USER)];
+IF NOT EXISTS (SELECT 1 FROM sys.database_role_members WHERE role_principal_id = DATABASE_PRINCIPAL_ID(N'db_datareader') AND member_principal_id = DATABASE_PRINCIPAL_ID(N'\$(APP_USER)'))
+    ALTER ROLE [db_datareader] ADD MEMBER [\$(APP_USER)];
+IF NOT EXISTS (SELECT 1 FROM sys.database_role_members WHERE role_principal_id = DATABASE_PRINCIPAL_ID(N'db_datawriter') AND member_principal_id = DATABASE_PRINCIPAL_ID(N'\$(APP_USER)'))
+    ALTER ROLE [db_datawriter] ADD MEMBER [\$(APP_USER)];
+IF NOT EXISTS (SELECT 1 FROM sys.database_role_members WHERE role_principal_id = DATABASE_PRINCIPAL_ID(N'db_datareader') AND member_principal_id = DATABASE_PRINCIPAL_ID(N'\$(MIGRATION_USER)'))
+    ALTER ROLE [db_datareader] ADD MEMBER [\$(MIGRATION_USER)];
+IF NOT EXISTS (SELECT 1 FROM sys.database_role_members WHERE role_principal_id = DATABASE_PRINCIPAL_ID(N'db_datawriter') AND member_principal_id = DATABASE_PRINCIPAL_ID(N'\$(MIGRATION_USER)'))
+    ALTER ROLE [db_datawriter] ADD MEMBER [\$(MIGRATION_USER)];
+IF NOT EXISTS (SELECT 1 FROM sys.database_role_members WHERE role_principal_id = DATABASE_PRINCIPAL_ID(N'db_ddladmin') AND member_principal_id = DATABASE_PRINCIPAL_ID(N'\$(MIGRATION_USER)'))
+    ALTER ROLE [db_ddladmin] ADD MEMBER [\$(MIGRATION_USER)];
 "
 echo "Database '$DB_NAME' and least-privilege application/migration logins are ready."
