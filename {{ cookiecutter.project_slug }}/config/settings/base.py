@@ -3,7 +3,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from config.settings.env import env
-from .logging_config import LOGGING
+from .logging_config import LOGGING  # noqa: F401
 {% if cookiecutter.cloud_storage != "none" %}
 from .storage import STORAGES
 {% endif %}
@@ -173,6 +173,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "login": "5/minute",
         "register": "3/hour",
+        "refresh": "10/minute",
     },
 }
 SIMPLE_JWT = {

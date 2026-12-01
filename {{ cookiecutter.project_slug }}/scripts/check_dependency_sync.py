@@ -1,7 +1,6 @@
 """Check that pip requirement files match the dependency declarations in pyproject.toml."""
 
 import re
-import sys
 import tomllib
 from pathlib import Path
 

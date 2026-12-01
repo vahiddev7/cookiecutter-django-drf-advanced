@@ -1,4 +1,5 @@
-from .base import *
+from .base import *  # noqa: F403
+from config.settings.env import env
 
 DEBUG = False
 

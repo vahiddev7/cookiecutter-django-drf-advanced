@@ -56,3 +56,35 @@ def test_bulk_create_cannot_bypass_email_normalization(email):
                     )
                 ]
             )
+
+
+@pytest.mark.django_db
+def test_save_with_update_fields_does_not_persist_unselected_email():
+    user = User.objects.create_user(
+        username="update-fields-user",
+        email="original@example.com",
+        password="test-password",
+    )
+    user.email = "Changed.Case@example.com"
+    user.first_name = "Updated"
+
+    user.save(update_fields={"first_name"})
+    user.refresh_from_db()
+
+    assert user.first_name == "Updated"
+    assert user.email == "original@example.com"
+
+
+@pytest.mark.django_db
+def test_save_with_email_in_update_fields_normalizes_email():
+    user = User.objects.create_user(
+        username="update-email-user",
+        email="original@example.com",
+        password="test-password",
+    )
+    user.email = "  Changed.Case@Example.COM  "
+
+    user.save(update_fields={"email"})
+    user.refresh_from_db()
+
+    assert user.email == "changed.case@example.com"

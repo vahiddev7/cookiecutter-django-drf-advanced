@@ -1,5 +1,3 @@
-import logging
-
 from config.settings.env import env
 
 

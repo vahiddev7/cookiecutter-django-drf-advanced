@@ -4,8 +4,12 @@ import django.contrib.auth.models
 import django.contrib.auth.validators
 import django.utils.timezone
 from django.db import migrations, models
+{% if cookiecutter.database_engine == "mysql" %}
+from django.db.models.functions import Collate
+{% elif cookiecutter.database_engine == "sqlserver" %}
 from django.db.models.expressions import RawSQL
-from django.db.models.functions import Collate, Lower, Trim
+{% endif %}
+from django.db.models.functions import Lower, Trim
 
 
 class Migration(migrations.Migration):

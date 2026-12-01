@@ -87,9 +87,10 @@ services:
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    # Host access is for local development only; application traffic uses the private Compose network.
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     volumes:
       - silo_data:/data
     healthcheck:
@@ -126,7 +127,7 @@ services:
     build:
       context: .
       dockerfile: docker/production/Dockerfile
-    command: sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput"
+    command: sh -c "python manage.py migrate --noinput && python manage.py createcachetable django_cache && python manage.py collectstatic --noinput"
     container_name: {{ cookiecutter.project_slug }}_migrate
     env_file:
       - .env
@@ -139,11 +140,15 @@ services:
       DB_PASSWORD: ${DB_MIGRATION_PASSWORD}
       {% endif %}
       {% endif %}
+    {% if cookiecutter.cloud_storage == 'none' or cookiecutter.database_engine == 'sqlite' %}
     volumes:
+      {% if cookiecutter.cloud_storage == 'none' %}
       - static_data:/app/staticfiles
+      {% endif %}
       {% if cookiecutter.database_engine == 'sqlite' %}
       - sqlite_data:/app/data
       {% endif %}
+    {% endif %}
     {% if cookiecutter.cloud_storage == 'silo' or cookiecutter.database_engine != 'sqlite' %}
     depends_on:
       {% if cookiecutter.cloud_storage == 'silo' %}
@@ -177,13 +182,23 @@ services:
       {% if cookiecutter.database_engine != 'sqlite' %}
       DB_HOST: db
       {% endif %}
+    {% if cookiecutter.cloud_storage == 'none' or cookiecutter.database_engine == 'sqlite' %}
     volumes:
+      {% if cookiecutter.cloud_storage == 'none' %}
       - static_data:/app/staticfiles
       - media_data:/app/media
+      {% endif %}
       {% if cookiecutter.database_engine == 'sqlite' %}
       - sqlite_data:/app/data
       {% endif %}
+    {% endif %}
     command: gunicorn --bind 0.0.0.0:8000 config.wsgi:application
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -198,11 +213,20 @@ services:
       - "127.0.0.1:8080:80"
     volumes:
       - ./docker/nginx/conf.d:/etc/nginx/conf.d:ro
+      {% if cookiecutter.cloud_storage == 'none' %}
       - static_data:/app/staticfiles:ro
       - media_data:/app/media:ro
+      {% endif %}
       - nginx_logs:/var/log/nginx
     depends_on:
-      - app
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     networks:
       - {{ cookiecutter.project_slug }}_network
 
@@ -252,11 +276,15 @@ services:
       {% if cookiecutter.database_engine != 'sqlite' %}
       DB_HOST: db
       {% endif %}
+    {% if cookiecutter.cloud_storage == 'none' or cookiecutter.database_engine == 'sqlite' %}
     volumes:
+      {% if cookiecutter.cloud_storage == 'none' %}
       - media_data:/app/media
+      {% endif %}
       {% if cookiecutter.database_engine == 'sqlite' %}
       - sqlite_data:/app/data
       {% endif %}
+    {% endif %}
     {% if cookiecutter.database_engine == 'sqlserver' %}
     depends_on:
       db-init:
@@ -322,8 +350,10 @@ volumes:
   {% elif cookiecutter.database_engine == 'sqlserver' %}
   sqlserver_data:
   {% endif %}
+  {% if cookiecutter.cloud_storage == 'none' %}
   static_data:
   media_data:
+  {% endif %}
   nginx_logs:
   {% if cookiecutter.use_celery == 'y' %}
   flower_data:

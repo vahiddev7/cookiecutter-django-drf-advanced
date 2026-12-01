@@ -14,8 +14,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate generated Nginx configuration syntax
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Cookiecutter
+        run: python -m pip install --upgrade pip cookiecutter
+
+      - name: Generate local-filesystem and cloud-storage projects
         run: |
-          docker run --rm --add-host app:127.0.0.1 \
-            -v "$PWD/{{ cookiecutter.project_slug }}/docker/nginx/conf.d:/etc/nginx/conf.d:ro" \
-            nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de nginx -t
+          mkdir -p "$RUNNER_TEMP/nginx-local" "$RUNNER_TEMP/nginx-cloud"
+          cookiecutter --no-input . --output-dir "$RUNNER_TEMP/nginx-local" \
+            project_name="Nginx Local Validation" project_slug=nginx_local author_name=CI \
+            use_drf=y use_swagger=n use_docker=y database_engine=postgresql \
+            use_celery=n celery_broker=redis use_sentry=n cloud_storage=none
+          cookiecutter --no-input . --output-dir "$RUNNER_TEMP/nginx-cloud" \
+            project_name="Nginx Cloud Validation" project_slug=nginx_cloud author_name=CI \
+            use_drf=y use_swagger=n use_docker=y database_engine=postgresql \
+            use_celery=n celery_broker=redis use_sentry=n cloud_storage=s3
+
+      - name: Validate rendered Nginx configurations
+        run: |
+          for project in \
+            "$RUNNER_TEMP/nginx-local/nginx_local" \
+            "$RUNNER_TEMP/nginx-cloud/nginx_cloud"; do
+            docker run --rm --add-host app:127.0.0.1 \
+              -v "$project/docker/nginx/conf.d:/etc/nginx/conf.d:ro" \
+              nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de nginx -t
+          done

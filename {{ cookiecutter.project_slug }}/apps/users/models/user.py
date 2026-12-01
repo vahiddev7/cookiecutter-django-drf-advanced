@@ -1,7 +1,11 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+{% if cookiecutter.database_engine == "mysql" %}
+from django.db.models.functions import Collate
+{% elif cookiecutter.database_engine == "sqlserver" %}
 from django.db.models.expressions import RawSQL
-from django.db.models.functions import Collate, Lower, Trim
+{% endif %}
+from django.db.models.functions import Lower, Trim
 
 
 class User(AbstractUser):
@@ -30,5 +34,10 @@ class User(AbstractUser):
         ]
 
     def save(self, *args, **kwargs):
-        self.email = self.email.strip().lower()
+        # Preserve Django's update_fields contract: only normalize the email
+        # when this save operation will persist that field.
+        update_fields = kwargs.get("update_fields")
+        if update_fields is None or "email" in update_fields:
+            if self.email is not None:
+                self.email = self.email.strip().lower()
         super().save(*args, **kwargs)
