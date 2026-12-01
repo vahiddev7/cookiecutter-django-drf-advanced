@@ -87,9 +87,10 @@ services:
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    # Host access is for local development only; application traffic uses the private Compose network.
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     volumes:
       - silo_data:/data
     healthcheck:
@@ -140,7 +141,9 @@ services:
       {% endif %}
       {% endif %}
     volumes:
+      {% if cookiecutter.cloud_storage == 'none' %}
       - static_data:/app/staticfiles
+      {% endif %}
       {% if cookiecutter.database_engine == 'sqlite' %}
       - sqlite_data:/app/data
       {% endif %}
@@ -178,8 +181,10 @@ services:
       DB_HOST: db
       {% endif %}
     volumes:
+      {% if cookiecutter.cloud_storage == 'none' %}
       - static_data:/app/staticfiles
       - media_data:/app/media
+      {% endif %}
       {% if cookiecutter.database_engine == 'sqlite' %}
       - sqlite_data:/app/data
       {% endif %}
@@ -198,8 +203,10 @@ services:
       - "127.0.0.1:8080:80"
     volumes:
       - ./docker/nginx/conf.d:/etc/nginx/conf.d:ro
+      {% if cookiecutter.cloud_storage == 'none' %}
       - static_data:/app/staticfiles:ro
       - media_data:/app/media:ro
+      {% endif %}
       - nginx_logs:/var/log/nginx
     depends_on:
       - app
@@ -253,7 +260,9 @@ services:
       DB_HOST: db
       {% endif %}
     volumes:
+      {% if cookiecutter.cloud_storage == 'none' %}
       - media_data:/app/media
+      {% endif %}
       {% if cookiecutter.database_engine == 'sqlite' %}
       - sqlite_data:/app/data
       {% endif %}
@@ -322,8 +331,10 @@ volumes:
   {% elif cookiecutter.database_engine == 'sqlserver' %}
   sqlserver_data:
   {% endif %}
+  {% if cookiecutter.cloud_storage == 'none' %}
   static_data:
   media_data:
+  {% endif %}
   nginx_logs:
   {% if cookiecutter.use_celery == 'y' %}
   flower_data:
