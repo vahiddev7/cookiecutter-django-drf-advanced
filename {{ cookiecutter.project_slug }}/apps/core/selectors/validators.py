@@ -35,6 +35,12 @@ def validate_field_path(model, path, *, allow_lookup=True):
                     if index != len(parts) - 1:
                         raise InvalidFilterError(f"Cannot traverse non-model relation in {path!r}.")
                     return
+
+                remaining = parts[index + 1:]
+                if remaining and len(remaining) == 1 and allow_lookup:
+                    if field.get_lookup(remaining[0]) is not None:
+                        return
+
                 current_model = related_model
                 continue
 
