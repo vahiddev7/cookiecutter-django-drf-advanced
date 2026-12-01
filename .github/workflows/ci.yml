@@ -451,3 +451,45 @@ jobs:
       - name: Audit generated dependency graph
         working-directory: ${{ runner.temp }}/audit/${{ matrix.project_slug }}
         run: pip-audit --strict -r requirements/develop.txt
+
+  documentation-redirects:
+    name: Validate legacy documentation redirects
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate redirect pages
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class RedirectCheck(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.h1_count = 0
+                  self.refresh = False
+                  self.canonical = False
+
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == "h1":
+                      self.h1_count += 1
+                  if tag == "meta" and attrs.get("http-equiv", "").lower() == "refresh":
+                      self.refresh = True
+                  if tag == "link" and attrs.get("rel") == "canonical":
+                      self.canonical = attrs.get("href", "").startswith(
+                          "https://cookiecutter-django-drf-advanced.readthedocs.io/"
+                      )
+
+          for page in Path("docs").glob("*.html"):
+              parser = RedirectCheck()
+              parser.feed(page.read_text(encoding="utf-8"))
+              assert parser.h1_count == 1, f"{page} must contain exactly one h1"
+              assert parser.refresh, f"{page} must redirect to canonical docs"
+              assert parser.canonical, f"{page} must declare the Read the Docs canonical URL"
+          PY

@@ -65,3 +65,7 @@ Silo is intended for local/self-hosted S3-compatible storage. Its S3 API is publ
 ## SQL Server refresh-token replay protection
 
 SQL Server projects enable refresh-token rotation without installing SimpleJWT's blacklist app, because the upstream blacklist migration that changes its primary key is incompatible with the supported `mssql-django` backend. The generated SQL Server refresh serializer atomically records each consumed refresh-token JTI in Django's shared database cache until that token expires. Reusing a consumed refresh token is rejected. The cache table must be initialized as described in the quick start and is required for this protection; do not replace it with per-process local memory in production.
+
+## Dependency locking
+
+The Cookiecutter answers change the generated dependency graph, so one lock file in the template repository cannot accurately lock every possible configuration. After generating a project managed with Poetry, run `poetry lock` and commit the resulting project-specific `poetry.lock`. For pip-based deployments, create and commit a fully pinned lock/constraints file from the rendered requirements. The template's version constraints and upper bounds reduce accidental major-version upgrades but do not lock transitive dependencies by themselves.

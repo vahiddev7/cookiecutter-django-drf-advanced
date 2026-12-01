@@ -61,3 +61,27 @@ Keep code close to the Django application that owns the behavior. Prefer explici
 ## Test organization
 
 Tests belong inside the application they cover and are grouped by scope. See the [testing strategy](../development/testing.md) for examples and guidance.
+
+ 
+## Transaction boundaries and side effects
+
+Use `transaction.atomic` when a business operation must persist several related database changes together. Keep external side effects—email delivery, broker publication, webhooks, and cache invalidation—outside the uncommitted transaction. For a task that should run only after the database commit succeeds, use `transaction.on_commit`:
+
+```python
+from django.db import transaction
+
+
+def create_invoice(*, customer, amount):
+    with transaction.atomic():
+        invoice = Invoice.objects.create(customer=customer, amount=amount)
+        transaction.on_commit(
+            lambda: send_invoice_email.delay(invoice.pk)
+        )
+    return invoice
+```
+
+This prevents a worker from observing rows that later roll back. It does not make a database commit and broker publish one atomic operation: for business-critical event delivery, use a transactional outbox and an idempotent publisher/consumer.
+
+## When to introduce a service or selector
+
+A service should represent a cohesive application operation or business workflow, not merely wrap a single ORM call. A selector is useful for a reusable query, a query with meaningful joins/annotations, or a read policy that deserves a named interface. Keep straightforward ORM operations in their natural layer when an extra module would add indirection without improving testability or ownership.

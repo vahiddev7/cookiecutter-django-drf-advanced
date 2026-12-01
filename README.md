@@ -11,6 +11,8 @@ Use this repository as a **Django REST Framework project template** when you wan
 [![Latest release](https://img.shields.io/github/v/release/vahiddev7/cookiecutter-django-drf-advanced?display_name=tag)](https://github.com/vahiddev7/cookiecutter-django-drf-advanced/releases)
 [![Release workflow](https://github.com/vahiddev7/cookiecutter-django-drf-advanced/actions/workflows/release.yml/badge.svg)](https://github.com/vahiddev7/cookiecutter-django-drf-advanced/actions/workflows/release.yml)
 
+The Read the Docs site is the canonical documentation source. Legacy GitHub Pages documentation URLs redirect to the corresponding Read the Docs pages.
+
 [**Read the documentation**](https://cookiecutter-django-drf-advanced.readthedocs.io/en/latest/) · [Quick start](https://cookiecutter-django-drf-advanced.readthedocs.io/en/latest/getting-started/quickstart/) · [Configuration](https://cookiecutter-django-drf-advanced.readthedocs.io/en/latest/configuration/options/) · [Architecture](https://cookiecutter-django-drf-advanced.readthedocs.io/en/latest/architecture/overview/) · [Releases](https://github.com/vahiddev7/cookiecutter-django-drf-advanced/releases)
 
 ## Why use this Django Cookiecutter?
@@ -54,7 +56,7 @@ python -m pip install --upgrade cookiecutter
 cookiecutter https://github.com/vahiddev7/cookiecutter-django-drf-advanced
 ```
 
-Cookiecutter asks for the project name and configuration options. It then creates a new Django project directory using your answers. For reproducible generation from a published release, follow the [version-pinning instructions](https://vahiddev7.github.io/cookiecutter-django-drf-advanced/releasing.html#using-a-pinned-template-version).
+Cookiecutter asks for the project name and configuration options. It then creates a new Django project directory using your answers. For reproducible generation from a published release, follow the [version-pinning instructions](https://cookiecutter-django-drf-advanced.readthedocs.io/en/latest/project/releasing/#using-a-pinned-template-version).
 
 ### 3. Configure environment variables
 
@@ -96,7 +98,7 @@ The Cookiecutter prompts let you tailor the generated project:
 | Sentry | Enable or disable Sentry error monitoring |
 | Cloud storage | Local filesystem, AWS S3, Silo (self-hosted S3-compatible), Google Cloud Storage, or Azure Blob Storage |
 
-The authentication application is generated only when DRF is enabled. Optional features should be selected based on the requirements of the project being generated. See the [complete configuration reference](https://vahiddev7.github.io/cookiecutter-django-drf-advanced/configuration.html).
+The authentication application is generated only when DRF is enabled. Optional features should be selected based on the requirements of the project being generated. See the [complete configuration reference](https://cookiecutter-django-drf-advanced.readthedocs.io/en/latest/configuration/options/).
 
 When Celery is enabled, Docker Compose also starts Flower at `http://localhost:5555`. The generated `.env` includes a unique `FLOWER_BASIC_AUTH` credential (`admin` plus a generated password). Flower provides worker/task monitoring and supported task controls; its state is persisted in the `flower_data` volume. The port is bound to `127.0.0.1` by default and should not be exposed publicly without HTTPS and an access-controlled reverse proxy. Flower is not generated when Celery is disabled.
 
@@ -122,7 +124,7 @@ Request -> View -> Selector -> ORM -> Database
 - **Selectors** encapsulate reusable or sufficiently complex read queries.
 - **Models** represent persisted domain data and Django ORM behavior.
 
-Services and selectors are conventions, not mandatory layers. Keep simple behavior simple; introduce an abstraction when it improves clarity, reuse, or testability. Read the [Django backend architecture guide](https://vahiddev7.github.io/cookiecutter-django-drf-advanced/architecture.html) for more detail.
+Services and selectors are conventions, not mandatory layers. Keep simple behavior simple; introduce an abstraction when it improves clarity, reuse, or testability. Read the [Django backend architecture guide](https://cookiecutter-django-drf-advanced.readthedocs.io/en/latest/architecture/overview/) for more detail.
 
 ## Generated project structure
 
@@ -268,7 +270,7 @@ Published versions use Semantic Versioning (`vMAJOR.MINOR.PATCH`). For reproduci
 cookiecutter https://github.com/vahiddev7/cookiecutter-django-drf-advanced --checkout v0.1.0
 ```
 
-Use `v0.1.0` after its tag has been published; until then, use the default branch for preview generation. The release workflow validates minimal and full-featured generated projects before creating a GitHub Release. See the [release policy](https://vahiddev7.github.io/cookiecutter-django-drf-advanced/releasing.html), [changelog](CHANGELOG.md), [contribution guide](CONTRIBUTING.md), and [security policy](SECURITY.md).
+Use `v0.1.0` after its tag has been published; until then, use the default branch for preview generation. The release workflow validates minimal and full-featured generated projects before creating a GitHub Release. See the [release policy](https://cookiecutter-django-drf-advanced.readthedocs.io/en/latest/project/releasing/), [changelog](CHANGELOG.md), [contribution guide](CONTRIBUTING.md), and [security policy](SECURITY.md).
 
 ## Project governance
 

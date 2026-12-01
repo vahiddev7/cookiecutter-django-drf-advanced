@@ -39,6 +39,7 @@ Use a tag only after it has been published in the repository's [Releases](https:
 - [Testing strategy](development/testing.md)
 - [Django REST Framework best practices](development/drf-best-practices.md)
 - [Production checklist](operations/production.md)
+- [Backup and restore guide](operations/backup-restore.md)
 
 ## Project links
 

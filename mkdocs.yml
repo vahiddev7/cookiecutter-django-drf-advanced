@@ -60,7 +60,10 @@ nav:
       - DRF best practices: development/drf-best-practices.md
   - Operations:
       - Production checklist: operations/production.md
+      - Backup and restore: operations/backup-restore.md
+      - Celery operations: operations/celery.md
   - Project:
+      - Releases: project/releasing.md
       - Changelog: project/changelog.md
       - Contributing: project/contributing.md
       - Security: project/security.md
