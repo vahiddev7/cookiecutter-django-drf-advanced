@@ -4,6 +4,7 @@ from django.core.cache import cache
 from django.utils import timezone
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
+from rest_framework_simplejwt.settings import api_settings
 
 
 class SQLServerTokenRefreshSerializer(TokenRefreshSerializer):
@@ -20,7 +21,7 @@ class SQLServerTokenRefreshSerializer(TokenRefreshSerializer):
         except TokenError as exc:
             raise InvalidToken(str(exc)) from exc
 
-        jti = refresh[self.token_class.jti_claim] if hasattr(self.token_class, "jti_claim") else refresh["jti"]
+        jti = refresh[api_settings.JTI_CLAIM]
         expires_at = int(refresh["exp"])
         remaining_seconds = expires_at - int(timezone.now().timestamp())
         if remaining_seconds <= 0:
