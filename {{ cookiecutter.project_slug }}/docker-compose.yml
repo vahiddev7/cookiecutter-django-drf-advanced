@@ -191,7 +191,7 @@ services:
     container_name: {{ cookiecutter.project_slug }}_nginx
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "127.0.0.1:8080:80"
     volumes:
       - ./docker/nginx/conf.d:/etc/nginx/conf.d:ro
       - static_data:/app/staticfiles:ro
