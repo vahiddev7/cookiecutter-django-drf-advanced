@@ -82,13 +82,15 @@ if not env_file.exists() and env_example.exists():
         )
 
     if cloud_storage == "silo":
-        silo_user = "silo_" + secrets.token_hex(8)
-        silo_password = secrets.token_urlsafe(40)
-        content += "\n# Local Silo credentials (use dedicated scoped credentials in production)\n"
-        content += f"AWS_ACCESS_KEY_ID={silo_user}\n"
-        content += f"AWS_SECRET_ACCESS_KEY={silo_password}\n"
-        content += f"MINIO_ROOT_USER={silo_user}\n"
-        content += f"MINIO_ROOT_PASSWORD={silo_password}\n"
+        root_user = "root_" + secrets.token_hex(6)
+        root_password = secrets.token_urlsafe(40)
+        app_user = "app_" + secrets.token_hex(8)
+        app_password = secrets.token_urlsafe(40)
+        content += "\n# Separate Silo administrator and bucket-scoped application credentials\n"
+        content += f"MINIO_ROOT_USER={root_user}\n"
+        content += f"MINIO_ROOT_PASSWORD={root_password}\n"
+        content += f"AWS_ACCESS_KEY_ID={app_user}\n"
+        content += f"AWS_SECRET_ACCESS_KEY={app_password}\n"
 
     if "{{ cookiecutter.use_celery }}" == "y":
         flower_password = secrets.token_urlsafe(32)
