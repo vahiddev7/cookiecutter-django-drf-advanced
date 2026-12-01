@@ -275,3 +275,23 @@ def test_selector_rejects_prefetch_querysets_for_the_wrong_model():
 
     with pytest.raises(InvalidQueryOptionError, match="target relation model"):
         DynamicSelector(User).get_queryset(prefetch_related=invalid_prefetch)
+
+
+def test_selector_bounds_in_lookup_values_for_mappings_and_q_objects():
+    """Reject oversized IN lists regardless of the filter input representation."""
+    values = list(range(DynamicSelector.MAX_IN_VALUES + 1))
+
+    with pytest.raises(InvalidFilterError, match="IN lookups"):
+        DynamicSelector(User).get_queryset(filters={"id__in": values})
+
+    with pytest.raises(InvalidFilterError, match="IN lookups"):
+        DynamicSelector(User).get_queryset(filters=Q(id__in=values))
+
+
+def test_selector_bounds_offset_and_relation_option_count():
+    """Bound offsets and the number of relation optimization paths."""
+    with pytest.raises(InvalidQueryOptionError, match="offset cannot exceed"):
+        DynamicSelector(User).get_queryset(order_by="username", offset=100001)
+
+    with pytest.raises(InvalidQueryOptionError, match="select_related cannot contain"):
+        DynamicSelector(User).get_queryset(select_related=["id"] * 21)
