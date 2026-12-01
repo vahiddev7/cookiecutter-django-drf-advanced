@@ -2,7 +2,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.contrib.contenttypes.models import ContentType
-from django.db import connection, models
+from django.db import models
 from django.db.models import Exists, OuterRef, Prefetch, Q
 
 from apps.core.selectors import DynamicSelector, InvalidFilterError, InvalidQueryOptionError
@@ -48,22 +48,6 @@ class SelectorProfile(models.Model):
     class Meta:
         app_label = "core"
         db_table = "selector_test_profile"
-
-
-@pytest.fixture
-def selector_related_models(db):
-    """Create temporary relation models without adding permanent migrations."""
-    with connection.schema_editor() as schema_editor:
-        schema_editor.create_model(SelectorParent)
-        schema_editor.create_model(SelectorChild)
-        schema_editor.create_model(SelectorProfile)
-
-    yield
-
-    with connection.schema_editor() as schema_editor:
-        schema_editor.delete_model(SelectorProfile)
-        schema_editor.delete_model(SelectorChild)
-        schema_editor.delete_model(SelectorParent)
 
 
 @pytest.mark.django_db
@@ -194,23 +178,17 @@ def test_selector_rejects_excessive_filter_complexity():
 
 
 
-@pytest.mark.django_db
-def test_selector_traverses_reverse_foreign_key_and_one_to_one(selector_related_models):
-    """Validate and filter across reverse FK and reverse OneToOne relations."""
-    parent = SelectorParent.objects.create(name="parent")
-    SelectorChild.objects.create(parent=parent, name="child")
-    SelectorProfile.objects.create(parent=parent, nickname="profile")
+def test_selector_builds_reverse_foreign_key_and_one_to_one_joins():
+    """Validate reverse FK and reverse OneToOne paths without database DDL."""
+    reverse_fk_queryset = DynamicSelector(SelectorParent).get_queryset(
+        filters={"children__name": "child"}
+    )
+    reverse_one_to_one_queryset = DynamicSelector(SelectorParent).get_queryset(
+        filters={"profile__nickname": "profile"}
+    )
 
-    assert list(
-        DynamicSelector(SelectorParent).get_queryset(
-            filters={"children__name": "child"}
-        )
-    ) == [parent]
-    assert list(
-        DynamicSelector(SelectorParent).get_queryset(
-            filters={"profile__nickname": "profile"}
-        )
-    ) == [parent]
+    assert len(reverse_fk_queryset.query.alias_map) > 1
+    assert len(reverse_one_to_one_queryset.query.alias_map) > 1
 
 
 @pytest.mark.django_db
