@@ -3,6 +3,7 @@ from unittest.mock import patch
 import pytest
 from django.core.cache import cache
 from django.contrib.auth import get_user_model
+from rest_framework_simplejwt.exceptions import InvalidToken
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -34,8 +35,8 @@ def test_sqlserver_refresh_replay_protection_is_database_backed():
         # Clearing Django's cache must not make an already-consumed token reusable.
         cache.clear()
         replay = SQLServerTokenRefreshSerializer(data={"refresh": refresh})
-        assert not replay.is_valid()
-        assert "already been used" in str(replay.errors).lower()
+        with pytest.raises(InvalidToken, match="already been used"):
+            replay.is_valid()
 
 
 @pytest.mark.django_db
