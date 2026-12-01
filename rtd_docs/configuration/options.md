@@ -54,3 +54,8 @@ Silo is a community-maintained S3-compatible service and is not an official MinI
 ## Generated files
 
 Optional features may add or omit settings modules, dependencies, services, and application code. After generation, inspect the resulting project rather than assuming every optional component exists.
+
+
+## Dependency locking
+
+The Cookiecutter answers change the generated dependency graph, so one lock file in the template repository cannot accurately lock every possible configuration. After generating a project managed with Poetry, run `poetry lock` and commit the resulting project-specific `poetry.lock`. For pip-based deployments, create and commit a fully pinned lock/constraints file from the rendered requirements. The template's version constraints and upper bounds reduce accidental major-version upgrades but do not lock transitive dependencies by themselves.
