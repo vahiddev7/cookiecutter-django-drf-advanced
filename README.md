@@ -13,7 +13,9 @@ Use this repository as a **Django REST Framework project template** when you wan
 
 [**Read the documentation**](https://cookiecutter-django-drf-advanced.readthedocs.io/en/latest/) · [Quick start](https://cookiecutter-django-drf-advanced.readthedocs.io/en/latest/getting-started/quickstart/) · [Configuration](https://cookiecutter-django-drf-advanced.readthedocs.io/en/latest/configuration/options/) · [Architecture](https://cookiecutter-django-drf-advanced.readthedocs.io/en/latest/architecture/overview/) · [Releases](https://github.com/vahiddev7/cookiecutter-django-drf-advanced/releases)
 
-The Read the Docs site is the canonical documentation source. Legacy GitHub Pages documentation URLs redirect to the corresponding Read the Docs pages.\n\n## Why use this Django Cookiecutter?
+The Read the Docs site is the canonical documentation source. Legacy GitHub Pages documentation URLs redirect to the corresponding Read the Docs pages.
+
+## Why use this Django Cookiecutter?
 
 Starting a Django backend involves repeatedly making the same foundational decisions. This Cookiecutter packages those decisions into a configurable scaffold, so developers can spend more time on application behavior and less time on initial setup.
 
