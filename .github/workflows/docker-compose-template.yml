@@ -49,6 +49,9 @@ jobs:
           DB_HOST=localhost
           DB_PORT=1433
           EOF
+          if [ "${{ matrix.database_engine }}" = "mysql" ]; then
+            printf '%s\n' 'MYSQL_ROOT_PASSWORD=ci-only-root-password-never-use-in-production' >> .env
+          fi
 
       - name: Validate rendered Compose configuration
         working-directory: ${{ runner.temp }}/generated/compose_test
