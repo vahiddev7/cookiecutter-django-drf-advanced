@@ -54,3 +54,8 @@ Silo is a community-maintained S3-compatible service and is not an official MinI
 ## Generated files
 
 Optional features may add or omit settings modules, dependencies, services, and application code. After generation, inspect the resulting project rather than assuming every optional component exists.
+
+
+## SQL Server refresh-token replay protection
+
+SQL Server projects enable refresh-token rotation without installing SimpleJWT's blacklist app, because the upstream blacklist migration that changes its primary key is incompatible with the supported `mssql-django` backend. The generated SQL Server refresh serializer atomically records each consumed refresh-token JTI in Django's shared database cache until that token expires. Reusing a consumed refresh token is rejected. The cache table must be initialized as described in the quick start and is required for this protection; do not replace it with per-process local memory in production.
