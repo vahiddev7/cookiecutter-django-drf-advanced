@@ -1,0 +1,29 @@
+name: Pairwise Cookiecutter configuration validation
+
+on:
+  pull_request:
+    paths:
+      - "cookiecutter.json"
+      - "hooks/**"
+      - "{{ cookiecutter.project_slug }}/**"
+      - "scripts/check_dependency_sync.py"
+      - ".github/scripts/check_pairwise_cookiecutter_configs.py"
+      - ".github/workflows/pairwise-cookiecutter-validation.yml"
+  workflow_dispatch:
+
+jobs:
+  pairwise-configurations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Cookiecutter and pairwise generator
+        run: python -m pip install --upgrade pip cookiecutter allpairspy==2.5.1
+
+      - name: Generate and validate pairwise configuration set
+        run: python .github/scripts/check_pairwise_cookiecutter_configs.py
