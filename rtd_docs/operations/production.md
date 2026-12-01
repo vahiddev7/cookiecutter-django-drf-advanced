@@ -38,7 +38,7 @@ The generated project is a starting point. Review these areas before deploying i
 
 ## Application security and observability
 
-- Review default API permissions, authentication, throttling, and object-level access.
+- Review default API permissions, authentication, throttling, and object-level access. For SQL Server projects, retain the shared database cache and initialize its table: the custom refresh-token replay protection depends on that shared cache.
 - Avoid logging secrets, tokens, or unnecessary personal information.
 - Configure error monitoring and alerting appropriate to the service.
 - Keep dependencies updated and review security advisories.
