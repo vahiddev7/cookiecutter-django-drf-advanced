@@ -1,18 +1,22 @@
 """SQL Server refresh-token replay protection without SimpleJWT blacklist migrations."""
 
-from django.core.cache import cache
+from datetime import datetime, timezone as datetime_timezone
+
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.settings import api_settings
 
+from apps.core.models import ConsumedRefreshToken
+
 
 class SQLServerTokenRefreshSerializer(TokenRefreshSerializer):
     """Rotate refresh tokens and atomically consume each previous JTI once.
 
-    SQL Server projects use Django's shared database cache for the consumed-JTI
-    marker because the upstream SimpleJWT blacklist migration is not supported
-    by the selected mssql-django backend. The cache key expires with the token.
+    SQL Server projects use a dedicated database table instead of Django's cache.
+    The unique JTI constraint makes consumption safe across workers and survives
+    cache eviction/restarts. Expired rows are opportunistically cleaned up.
     """
 
     def validate(self, attrs):
@@ -27,13 +31,16 @@ class SQLServerTokenRefreshSerializer(TokenRefreshSerializer):
         if remaining_seconds <= 0:
             raise InvalidToken("Refresh token has expired.")
 
-        consumed_key = f"jwt:refresh:consumed:{jti}"
-        if not cache.add(consumed_key, "1", timeout=remaining_seconds):
-            raise InvalidToken("Refresh token has already been used.")
+        now = timezone.now()
+        expiry = datetime.fromtimestamp(expires_at, tz=datetime_timezone.utc)
 
         try:
-            return super().validate(attrs)
-        except Exception:
-            # Do not burn a valid token if the normal refresh validation fails.
-            cache.delete(consumed_key)
-            raise
+            with transaction.atomic():
+                # Keep the table bounded even when no external cleanup scheduler exists.
+                ConsumedRefreshToken.objects.filter(expires_at__lte=now).delete()
+                ConsumedRefreshToken.objects.create(jti=jti, expires_at=expiry)
+                # If normal SimpleJWT validation fails, the transaction rolls back
+                # the JTI insert so a valid token is not permanently consumed.
+                return super().validate(attrs)
+        except IntegrityError as exc:
+            raise InvalidToken("Refresh token has already been used.") from exc
