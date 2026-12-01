@@ -275,6 +275,14 @@ jobs:
             exit 1
           fi
 
+      - name: Verify SQL Server runtime login can perform normal data operations
+        if: matrix.database_engine == 'sqlserver'
+        working-directory: ${{ runner.temp }}/generated/ci_test_project
+        run: >-
+          docker compose run --rm --no-deps
+          -e DB_TRUST_SERVER_CERTIFICATE=True app
+          python -c "from django.contrib.sessions.models import Session; from django.utils import timezone; session = Session.objects.create(session_key='runtime-permission-probe', session_data='test', expire_date=timezone.now()); assert Session.objects.filter(pk=session.pk).exists(); session.delete()"
+
       - name: Run integration tests on PostgreSQL
         if: matrix.database_engine == 'postgresql'
         working-directory: ${{ runner.temp }}/generated/ci_test_project
