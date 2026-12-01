@@ -46,3 +46,46 @@ jobs:
           test -n "$(grep '^AWS_ACCESS_KEY_ID=' .env | cut -d= -f2)"
           test -n "$(grep '^AWS_SECRET_ACCESS_KEY=' .env | cut -d= -f2)"
           docker compose config --quiet
+
+      - name: Start Silo
+        working-directory: ${{ runner.temp }}/generated/silo_test
+        run: docker compose up -d silo
+
+      - name: Provision bucket-scoped application identity
+        working-directory: ${{ runner.temp }}/generated/silo_test
+        run: docker compose run --rm silo-init
+
+      - name: Verify bucket-scoped identity can upload, read, and delete
+        working-directory: ${{ runner.temp }}/generated/silo_test
+        run: |
+          docker compose run --rm --no-deps --entrypoint sh silo-init -c '
+            pip install --no-cache-dir minio==7.2.20 &&
+            python - << "PY"
+          import os
+          from io import BytesIO
+          from minio import Minio
+
+          client = Minio(
+              "silo:9000",
+              access_key=os.environ["AWS_ACCESS_KEY_ID"],
+              secret_key=os.environ["AWS_SECRET_ACCESS_KEY"],
+              secure=False,
+          )
+          bucket = os.environ["AWS_STORAGE_BUCKET_NAME"]
+          key = "ci-permission-check.txt"
+          payload = b"bucket-scoped-credentials-work"
+          client.put_object(bucket, key, BytesIO(payload), len(payload))
+          response = client.get_object(bucket, key)
+          try:
+              assert response.read() == payload
+          finally:
+              response.close()
+              response.release_conn()
+          client.remove_object(bucket, key)
+          PY
+          '
+
+      - name: Stop Silo
+        if: always()
+        working-directory: ${{ runner.temp }}/generated/silo_test
+        run: docker compose down -v
