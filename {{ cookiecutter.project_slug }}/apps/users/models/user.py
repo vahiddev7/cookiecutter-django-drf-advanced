@@ -30,5 +30,10 @@ class User(AbstractUser):
         ]
 
     def save(self, *args, **kwargs):
-        self.email = self.email.strip().lower()
+        # Preserve Django's update_fields contract: only normalize the email
+        # when this save operation will persist that field.
+        update_fields = kwargs.get("update_fields")
+        if update_fields is None or "email" in update_fields:
+            if self.email is not None:
+                self.email = self.email.strip().lower()
         super().save(*args, **kwargs)
