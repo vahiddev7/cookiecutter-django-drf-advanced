@@ -34,6 +34,14 @@ For Docker-enabled configurations, validate the generated Compose file from the 
 docker compose config --quiet
 ```
 
+After changing dependency versions or optional dependency conditions, update both
+`pyproject.toml` and the rendered pip requirement files. Verify that they remain
+synchronized in a generated project:
+
+```bash
+python scripts/check_dependency_sync.py
+```
+
 ## Pull request expectations
 
 - Explain the problem, the chosen approach, and any trade-offs.
