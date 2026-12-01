@@ -1,0 +1,64 @@
+name: Documentation build
+
+on:
+  pull_request:
+    paths:
+      - "rtd_docs/**"
+      - "docs/**"
+      - "mkdocs.yml"
+      - "requirements-docs.txt"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mkdocs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install documentation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-docs.txt
+
+      - name: Build documentation in strict mode
+        run: mkdocs build --strict --site-dir "$RUNNER_TEMP/mkdocs-site"
+
+      - name: Validate legacy documentation redirects
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class RedirectCheck(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.h1_count = 0
+                  self.refresh = False
+                  self.canonical = False
+
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == "h1":
+                      self.h1_count += 1
+                  if tag == "meta" and attrs.get("http-equiv", "").lower() == "refresh":
+                      self.refresh = True
+                  if tag == "link" and attrs.get("rel") == "canonical":
+                      self.canonical = attrs.get("href", "").startswith(
+                          "https://cookiecutter-django-drf-advanced.readthedocs.io/"
+                      )
+
+          for page in Path("docs").glob("*.html"):
+              parser = RedirectCheck()
+              parser.feed(page.read_text(encoding="utf-8"))
+              assert parser.h1_count == 1, f"{page} must contain exactly one h1"
+              assert parser.refresh, f"{page} must redirect to canonical docs"
+              assert parser.canonical, f"{page} must declare the Read the Docs canonical URL"
+          PY
