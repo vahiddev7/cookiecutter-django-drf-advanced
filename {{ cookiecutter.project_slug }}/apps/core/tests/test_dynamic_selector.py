@@ -130,6 +130,6 @@ def test_selector_rejects_invalid_nested_fields_and_relation_optimizations():
 
 def test_selector_rejects_excessive_filter_complexity():
     """Reject oversized filter mappings before handing them to Django ORM."""
-    filters = {f"username__exact": "same" for _ in range(101)}
+    filters = {"OR": [{"username": f"user-{index}"} for index in range(101)]}
     with pytest.raises(InvalidFilterError, match="more than 100"):
         DynamicSelector(User).get_queryset(filters=filters)
