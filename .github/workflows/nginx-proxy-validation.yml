@@ -1,0 +1,21 @@
+name: Nginx proxy configuration validation
+
+on:
+  pull_request:
+    paths:
+      - "{{ cookiecutter.project_slug }}/docker/nginx/**"
+      - "{{ cookiecutter.project_slug }}/docker-compose.yml"
+      - ".github/workflows/nginx-proxy-validation.yml"
+  workflow_dispatch:
+
+jobs:
+  nginx-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate generated Nginx configuration syntax
+        run: |
+          docker run --rm \
+            -v "$PWD/{{ cookiecutter.project_slug }}/docker/nginx/conf.d:/etc/nginx/conf.d:ro" \
+            nginx:1.29-alpine nginx -t
