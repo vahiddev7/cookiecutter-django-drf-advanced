@@ -30,6 +30,7 @@ if not env_file.exists() and env_example.exists():
     )
     secrets.SystemRandom().shuffle(password_characters)
     database_password = "".join(password_characters)
+    mysql_root_password = secrets.token_urlsafe(32)
     database_settings = {
         "postgresql": {
             "DB_NAME": database_identifier,
@@ -42,6 +43,7 @@ if not env_file.exists() and env_example.exists():
             "DB_NAME": database_identifier,
             "DB_USER": database_identifier,
             "DB_PASSWORD": database_password,
+            "MYSQL_ROOT_PASSWORD": mysql_root_password,
             "DB_HOST": "localhost",
             "DB_PORT": "3306",
         },
