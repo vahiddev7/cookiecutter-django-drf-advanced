@@ -267,3 +267,11 @@ def test_selector_supports_only_defer_and_distinct(django_assert_num_queries):
     )
     assert list(duplicated).count(user) == 2
     assert list(distinct).count(user) == 1
+
+
+def test_selector_rejects_prefetch_querysets_for_the_wrong_model():
+    """Reject custom Prefetch querysets that cannot serve the requested relation."""
+    invalid_prefetch = Prefetch("groups", queryset=User.objects.all())
+
+    with pytest.raises(InvalidQueryOptionError, match="target relation model"):
+        DynamicSelector(User).get_queryset(prefetch_related=invalid_prefetch)
