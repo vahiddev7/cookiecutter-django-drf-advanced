@@ -263,6 +263,18 @@ jobs:
         working-directory: ${{ runner.temp }}/generated/ci_test_project
         run: docker compose run --rm -e DB_TRUST_SERVER_CERTIFICATE=True migrate sh -c "python manage.py migrate --noinput"
 
+      - name: Verify SQL Server runtime login cannot create tables
+        if: matrix.database_engine == 'sqlserver'
+        working-directory: ${{ runner.temp }}/generated/ci_test_project
+        run: |
+          app_user="$(sed -n 's/^DB_USER=//p' .env)"
+          app_password="$(sed -n 's/^DB_PASSWORD=//p' .env)"
+          database_name="$(sed -n 's/^DB_NAME=//p' .env)"
+          if docker compose exec -T db /opt/mssql-tools18/bin/sqlcmd -b -S localhost -U "$app_user" -P "$app_password" -C -d "$database_name" -Q "CREATE TABLE [dbo].[__runtime_permission_probe] ([id] int NOT NULL)"; then
+            echo "The runtime SQL Server login unexpectedly has DDL privileges." >&2
+            exit 1
+          fi
+
       - name: Run integration tests on PostgreSQL and SQL Server
         if: matrix.database_engine == 'postgresql' || matrix.database_engine == 'sqlserver'
         working-directory: ${{ runner.temp }}/generated/ci_test_project
