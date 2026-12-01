@@ -4,7 +4,8 @@ import django.contrib.auth.models
 import django.contrib.auth.validators
 import django.utils.timezone
 from django.db import migrations, models
-from django.db.models.functions import Lower, Trim
+from django.db.models.expressions import RawSQL
+from django.db.models.functions import Collate, Lower, Trim
 
 
 class Migration(migrations.Migration):
@@ -66,7 +67,19 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="user",
             constraint=models.CheckConstraint(
-                condition=models.Q(email=Lower(Trim("email"))),
+                condition=models.Q(
+                    {% if cookiecutter.database_engine == "mysql" %}
+                    email=Collate(Lower(Trim("email")), "utf8mb4_bin"),
+                    {% elif cookiecutter.database_engine == "sqlserver" %}
+                    RawSQL(
+                        "CONVERT(varbinary(max), [email]) = CONVERT(varbinary(max), LOWER(LTRIM(RTRIM([email]))))",
+                        params=[],
+                        output_field=models.BooleanField(),
+                    ),
+                    {% else %}
+                    email=Lower(Trim("email")),
+                    {% endif %}
+                ),
                 name="users_email_normalized",
             ),
         ),
