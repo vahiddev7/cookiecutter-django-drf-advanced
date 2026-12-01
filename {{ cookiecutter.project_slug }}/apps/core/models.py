@@ -10,7 +10,7 @@ class TimeStampedModel(models.Model):
 
 
 class ConsumedRefreshToken(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")
     """Persist consumed JWT IDs so refresh-token replay protection survives cache eviction."""
 
     jti = models.CharField(max_length=255, unique=True)
