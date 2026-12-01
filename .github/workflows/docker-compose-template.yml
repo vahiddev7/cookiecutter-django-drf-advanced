@@ -44,10 +44,14 @@ jobs:
           cat > .env <<'EOF'
           SECRET_KEY=ci-only-secret-key-never-use-in-production
           DB_NAME=compose_test
-          DB_USER=sa
-          DB_PASSWORD=Strong-Password-927!
+          DB_USER=compose_test_app
+          DB_PASSWORD=Strong-App-Password-927123456
+          DB_MIGRATION_USER=compose_test_migrator
+          DB_MIGRATION_PASSWORD=Strong-Migration-Password-927123
+          DB_SA_PASSWORD=Strong-SA-Password-927123456789
           DB_HOST=localhost
           DB_PORT=1433
+          DB_TRUST_SERVER_CERTIFICATE=False
           EOF
           if [ "${{ matrix.database_engine }}" = "mysql" ]; then
             printf '%s\n' 'MYSQL_ROOT_PASSWORD=ci-only-root-password-never-use-in-production' >> .env

@@ -45,9 +45,9 @@ services:
     restart: unless-stopped
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: ${DB_PASSWORD}
+      MSSQL_SA_PASSWORD: ${DB_SA_PASSWORD:?Set a separate DB_SA_PASSWORD in .env}
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"${DB_PASSWORD}\" -C -Q \"SELECT 1\" || exit 1"]
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"${DB_SA_PASSWORD}\" -C -Q \"SELECT 1\" || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -64,7 +64,11 @@ services:
     entrypoint: ["/bin/bash", "/scripts/init-db.sh"]
     environment:
       DB_NAME: ${DB_NAME}
+      DB_SA_PASSWORD: ${DB_SA_PASSWORD}
+      DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
+      DB_MIGRATION_USER: ${DB_MIGRATION_USER}
+      DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD}
     volumes:
       - ./docker/sqlserver/init-db.sh:/scripts/init-db.sh:ro
     depends_on:
@@ -129,7 +133,8 @@ services:
       {% if cookiecutter.database_engine != 'sqlite' %}
       DB_HOST: db
       {% if cookiecutter.database_engine == 'sqlserver' %}
-      DB_USER: sa
+      DB_USER: ${DB_MIGRATION_USER}
+      DB_PASSWORD: ${DB_MIGRATION_PASSWORD}
       {% endif %}
       {% endif %}
     volumes:
@@ -169,9 +174,6 @@ services:
       RUN_COLLECTSTATIC: "false"
       {% if cookiecutter.database_engine != 'sqlite' %}
       DB_HOST: db
-      {% if cookiecutter.database_engine == 'sqlserver' %}
-      DB_USER: sa
-      {% endif %}
       {% endif %}
     volumes:
       - static_data:/app/staticfiles
@@ -247,9 +249,6 @@ services:
       RUN_COLLECTSTATIC: "false"
       {% if cookiecutter.database_engine != 'sqlite' %}
       DB_HOST: db
-      {% if cookiecutter.database_engine == 'sqlserver' %}
-      DB_USER: sa
-      {% endif %}
       {% endif %}
     volumes:
       - media_data:/app/media
@@ -297,9 +296,6 @@ services:
       RUN_COLLECTSTATIC: "false"
       {% if cookiecutter.database_engine != 'sqlite' %}
       DB_HOST: db
-      {% if cookiecutter.database_engine == 'sqlserver' %}
-      DB_USER: sa
-      {% endif %}
       {% endif %}
     ports:
       - "127.0.0.1:5555:5555"

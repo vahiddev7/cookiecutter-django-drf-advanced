@@ -261,14 +261,47 @@ jobs:
       - name: Run migrations against the selected database
         if: matrix.use_docker == 'y'
         working-directory: ${{ runner.temp }}/generated/ci_test_project
-        run: docker compose run --rm migrate sh -c "python manage.py migrate --noinput"
+        run: docker compose run --rm -e DB_TRUST_SERVER_CERTIFICATE=True migrate sh -c "python manage.py migrate --noinput"
 
-      - name: Run integration tests on PostgreSQL and SQL Server
-        if: matrix.database_engine == 'postgresql' || matrix.database_engine == 'sqlserver'
+      - name: Verify SQL Server runtime login cannot create tables
+        if: matrix.database_engine == 'sqlserver'
+        working-directory: ${{ runner.temp }}/generated/ci_test_project
+        run: |
+          app_user="$(sed -n 's/^DB_USER=//p' .env)"
+          app_password="$(sed -n 's/^DB_PASSWORD=//p' .env)"
+          database_name="$(sed -n 's/^DB_NAME=//p' .env)"
+          if docker compose exec -T db /opt/mssql-tools18/bin/sqlcmd -b -S localhost -U "$app_user" -P "$app_password" -C -d "$database_name" -Q "CREATE TABLE [dbo].[__runtime_permission_probe] ([id] int NOT NULL)"; then
+            echo "The runtime SQL Server login unexpectedly has DDL privileges." >&2
+            exit 1
+          fi
+
+      - name: Verify SQL Server runtime login can perform normal data operations
+        if: matrix.database_engine == 'sqlserver'
         working-directory: ${{ runner.temp }}/generated/ci_test_project
         run: >-
-          docker compose run --rm --no-deps app
+          docker compose run --rm --no-deps
+          -e DB_TRUST_SERVER_CERTIFICATE=True app
+          python -c "import os; os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.prod'); import django; django.setup(); from django.contrib.sessions.models import Session; from django.utils import timezone; session = Session.objects.create(session_key='runtime-permission-probe', session_data='test', expire_date=timezone.now()); assert Session.objects.filter(pk=session.pk).exists(); session.delete()"
+
+      - name: Run integration tests on PostgreSQL
+        if: matrix.database_engine == 'postgresql'
+        working-directory: ${{ runner.temp }}/generated/ci_test_project
+        run: >-
+          docker compose run --rm --no-deps
+          -e DB_TRUST_SERVER_CERTIFICATE=True app
           sh -c "python -m pip install --user pytest pytest-django && python -m pytest -q"
+
+      - name: Run SQL Server integration tests with isolated SA test credentials
+        if: matrix.database_engine == 'sqlserver'
+        working-directory: ${{ runner.temp }}/generated/ci_test_project
+        run: |
+          sa_password="$(sed -n 's/^DB_SA_PASSWORD=//p' .env)"
+          test -n "$sa_password"
+          docker compose run --rm --no-deps \
+            -e DB_USER=sa \
+            -e DB_PASSWORD="$sa_password" \
+            -e DB_TRUST_SERVER_CERTIFICATE=True \
+            app sh -c "python -m pip install --user pytest pytest-django && python -m pytest -q"
 
       - name: Run MySQL integration tests with isolated root test credentials
         if: matrix.database_engine == 'mysql'
@@ -280,6 +313,11 @@ jobs:
             -e DB_USER=root \
             -e DB_PASSWORD="$mysql_root_password" \
             app sh -c "python -m pip install --user pytest pytest-django && python -m pytest -q"
+
+      - name: Show database bootstrap logs on failure
+        if: failure() && matrix.database_engine == 'sqlserver'
+        working-directory: ${{ runner.temp }}/generated/ci_test_project
+        run: docker compose logs db db-init
 
       - name: Stop Docker services
         if: always() && matrix.use_docker == 'y'

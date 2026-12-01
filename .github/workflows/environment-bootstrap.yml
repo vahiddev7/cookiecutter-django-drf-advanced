@@ -74,7 +74,16 @@ jobs:
               assert any(c.isdigit() for c in password)
               assert any(c in "_-" for c in password)
               if engine == "sqlserver":
-                  assert values["DB_USER"] == "sa"
+                  assert values["DB_USER"] == "bootstrap_test_app"
+                  assert values["DB_MIGRATION_USER"] == "bootstrap_test_migrator"
                   assert values["DB_NAME"] == "bootstrap_test"
                   assert re.fullmatch(r"[A-Za-z0-9_]+", values["DB_NAME"])
+                  assert values["DB_TRUST_SERVER_CERTIFICATE"] == "False"
+                  for key in ("DB_MIGRATION_PASSWORD", "DB_SA_PASSWORD"):
+                      assert values.get(key), f"{key} must be generated"
+                      generated_password = values[key]
+                      assert any(c.isupper() for c in generated_password)
+                      assert any(c.islower() for c in generated_password)
+                      assert any(c.isdigit() for c in generated_password)
+                      assert any(c in "_-" for c in generated_password)
           PY
