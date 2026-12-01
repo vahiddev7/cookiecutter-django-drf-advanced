@@ -192,7 +192,7 @@ jobs:
                   assert os.environ["USE_DOCKER"] == "y"
                   compose = Path("docker-compose.yml").read_text()
                   env_file = Path(".env").read_text()
-                  assert "pgsty/silo:RELEASE.2026-10-26T00-00-00Z" in compose
+                  assert "pgsty/silo:RELEASE.2026-11-12T00-00-00Z" in compose
                   assert "silo-init:" in compose
                   assert "./docker/silo-init.py:/silo-init.py:ro" in compose
                   assert Path("docker/silo-init.py").is_file()
