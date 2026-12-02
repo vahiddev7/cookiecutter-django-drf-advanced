@@ -97,3 +97,16 @@ Validation checks ORM metadata and registered lookups; it cannot guarantee
 that a particular database backend supports every lookup or `distinct(field)`
 combination. Database execution errors remain Django/database errors.
 \n\n`get_queryset()` and `build()` are the preferred entry points. `get()` remains as a compatibility alias, but is intentionally not named as the primary API because it does not retrieve a single model instance.\n
+
+## When not to use DynamicSelector
+
+Treat this class as an optional utility for trusted, genuinely dynamic query requirements—not as the default way to query every model. For ordinary application reads, prefer a small, named selector using the Django ORM:
+
+```python
+def get_active_users():
+    return User.objects.filter(is_active=True)
+```
+
+A named selector makes visibility rules, tenant scoping, annotations, and business intent explicit. Do not pass request dictionaries directly into DynamicSelector; translate external input through an allow-listed API filter or serializer first. Native Q expressions and Prefetch objects are trusted Python inputs and must never be constructed from untrusted input.
+
+Keep this utility only where its validation and dynamic composition provide measurable value. Do not add new options without a concrete use case, a documented backend compatibility decision, and focused regression tests.
