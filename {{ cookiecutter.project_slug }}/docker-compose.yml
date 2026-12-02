@@ -2,7 +2,6 @@ services:
   {% if cookiecutter.database_engine == 'postgresql' %}
   db:
     image: postgres:17@sha256:87c8b42f423b45d5247e6aa8fdb2e7762fec164c68a50fe3eb07e7bfcaf4dbcf
-    container_name: {{ cookiecutter.project_slug }}_postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${DB_NAME}
@@ -20,7 +19,6 @@ services:
   {% elif cookiecutter.database_engine == 'mysql' %}
   db:
     image: mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
-    container_name: {{ cookiecutter.project_slug }}_mysql
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${DB_NAME}
@@ -41,7 +39,6 @@ services:
   {% elif cookiecutter.database_engine == 'sqlserver' %}
   db:
     image: mcr.microsoft.com/mssql/server:2022-latest@sha256:4525e3efac9f3e241cb003bb2ff2a82818b502f37e12049d788b1a9fa7e13b7f
-    container_name: {{ cookiecutter.project_slug }}_sqlserver
     restart: unless-stopped
     environment:
       ACCEPT_EULA: "Y"
@@ -60,7 +57,6 @@ services:
   {% if cookiecutter.database_engine == 'sqlserver' %}
   db-init:
     image: mcr.microsoft.com/mssql/server:2022-latest@sha256:4525e3efac9f3e241cb003bb2ff2a82818b502f37e12049d788b1a9fa7e13b7f
-    container_name: {{ cookiecutter.project_slug }}_sqlserver_init
     entrypoint: ["/bin/bash", "/scripts/init-db.sh"]
     environment:
       DB_NAME: ${DB_NAME}
@@ -81,7 +77,6 @@ services:
   {% if cookiecutter.cloud_storage == 'silo' %}
   silo:
     image: docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z@sha256:c20d112390b9a9ce8c11b8af95ad35bcaa62f4759663c09c936cd8d2b511f329
-    container_name: {{ cookiecutter.project_slug }}_silo
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -104,7 +99,6 @@ services:
 
   silo-init:
     image: python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
-    container_name: {{ cookiecutter.project_slug }}_silo_init
     command: ["sh", "-c", "pip install --no-cache-dir minio==7.2.20 && python /silo-init.py"]
     environment:
       AWS_S3_ENDPOINT_URL: http://silo:9000
@@ -127,8 +121,7 @@ services:
     build:
       context: .
       dockerfile: docker/production/Dockerfile
-    command: sh -c "python manage.py migrate --noinput && python manage.py createcachetable django_cache && python manage.py collectstatic --noinput"
-    container_name: {{ cookiecutter.project_slug }}_migrate
+    command: sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput"
     env_file:
       - .env
     environment:
@@ -170,7 +163,6 @@ services:
     build:
       context: .
       dockerfile: docker/production/Dockerfile
-    container_name: {{ cookiecutter.project_slug }}_app
     restart: unless-stopped
     env_file:
       - .env
@@ -207,7 +199,6 @@ services:
 
   nginx:
     image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
-    container_name: {{ cookiecutter.project_slug }}_nginx
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:80"
@@ -234,7 +225,6 @@ services:
   {% if cookiecutter.celery_broker == 'redis' %}
   broker:
     image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
-    container_name: {{ cookiecutter.project_slug }}_redis
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -249,7 +239,6 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?Set a unique RABBITMQ_DEFAULT_USER in .env}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?Set a strong RABBITMQ_DEFAULT_PASS in .env}
-    container_name: {{ cookiecutter.project_slug }}_rabbitmq
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
@@ -265,7 +254,6 @@ services:
       context: .
       dockerfile: docker/production/Dockerfile
     command: celery -A config worker -l info
-    container_name: {{ cookiecutter.project_slug }}_celery_worker
     restart: unless-stopped
     env_file:
       - .env
@@ -316,7 +304,6 @@ services:
       context: .
       dockerfile: docker/production/Dockerfile
     command: celery -A config flower --address=0.0.0.0 --port=5555 --basic-auth=${FLOWER_BASIC_AUTH:?Set FLOWER_BASIC_AUTH in .env} --persistent=True --db=/data/flower.db
-    container_name: {{ cookiecutter.project_slug }}_flower
     restart: unless-stopped
     env_file:
       - .env
