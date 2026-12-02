@@ -21,7 +21,7 @@ Configure the corresponding environment variables and install the dependencies r
 
 ## Docker
 
-Docker support provides a container-based development environment. Inspect the generated Compose file and environment variables before starting services. Keep database and broker ports private unless external access is explicitly required.
+Docker generates two Compose configurations. Use `docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build` for development (source bind mount and Django development server). The base `docker-compose.yml` runs the production-oriented Gunicorn/Nginx stack. Compose assigns container names automatically from the project name; avoid fixed container_name values so projects can be isolated and scaled. Keep database and broker ports private unless external access is explicitly required.
 
 ## Celery and brokers
 
@@ -64,7 +64,7 @@ Silo is intended for local/self-hosted S3-compatible storage. Its S3 API is publ
 
 ## SQL Server refresh-token replay protection
 
-SQL Server projects enable refresh-token rotation without installing SimpleJWT's blacklist app, because the upstream blacklist migration that changes its primary key is incompatible with the supported `mssql-django` backend. The generated SQL Server refresh serializer atomically records each consumed refresh-token JTI in Django's shared database cache until that token expires. Reusing a consumed refresh token is rejected. The cache table must be initialized as described in the quick start and is required for this protection; do not replace it with per-process local memory in production.
+SQL Server projects enable refresh-token rotation without installing SimpleJWT's blacklist app, because the upstream blacklist migration that changes its primary key is incompatible with the supported `mssql-django` backend. The generated SQL Server refresh serializer atomically records each consumed refresh-token JTI in the authentication app's ConsumedRefreshToken table. A unique database constraint ensures a token can be consumed only once across workers and restarts. This is separate from Django's cache backend. The model and migration are generated only for SQL Server projects with DRF enabled.
 
 ## Dependency locking
 
