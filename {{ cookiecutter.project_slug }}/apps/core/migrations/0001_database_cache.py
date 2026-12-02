@@ -25,6 +25,10 @@ class Migration(migrations.Migration):
 
     dependencies = []
 
+    {% if cookiecutter.use_drf == "y" %}
     operations = [
         migrations.RunPython(create_cache_table, drop_cache_table),
     ]
+    {% else %}
+    operations = []
+    {% endif %}
