@@ -150,7 +150,8 @@ The exact structure depends on the selected options. A typical generated project
 ├── requirements/
 ├── scripts/
 ├── .env.example
-├── docker-compose.yml
+├── docker-compose.yml       # production-oriented stack
+├── docker-compose.dev.yml   # local development override
 └── manage.py
 ```
 
