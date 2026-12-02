@@ -1,3 +1,4 @@
+{% if cookiecutter.database_engine == "sqlserver" %}
 from unittest.mock import patch
 
 import pytest
@@ -64,3 +65,5 @@ def test_sqlserver_refresh_replay_protection_removes_expired_records():
         assert serializer.is_valid(), serializer.errors
 
     assert not ConsumedRefreshToken.objects.filter(jti="expired-jti").exists()
+
+{% endif %}
