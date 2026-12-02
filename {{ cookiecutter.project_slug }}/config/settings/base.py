@@ -34,14 +34,24 @@ CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 CORS_ALLOW_CREDENTIALS = env.bool("CORS_ALLOW_CREDENTIALS", default=False)
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 
+{% if cookiecutter.use_drf == "y" %}
 # Database-backed cache state is shared by all Django/Gunicorn workers.
-# This keeps DRF throttling consistent without requiring an optional Redis service.
+# The cache table is created by the core migration.
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "django_cache",
     }
 }
+{% else %}
+# Avoid provisioning a shared cache when DRF throttling is not installed.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "{{ cookiecutter.project_slug }}",
+    }
+}
+{% endif %}
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -180,8 +190,8 @@ SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=5),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
     {% if cookiecutter.database_engine == "sqlserver" %}
-    # SQL Server uses a cache-backed one-time JTI claim because the
-    # SimpleJWT blacklist migration is incompatible with mssql-django.
+    # SQL Server uses an app-owned database table for one-time JTI consumption
+    # because SimpleJWT's blacklist migration is incompatible with mssql-django.
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": False,
     {% else %}

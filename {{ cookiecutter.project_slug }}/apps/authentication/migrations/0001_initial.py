@@ -2,11 +2,11 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
+    initial = True
 
-    dependencies = [
-        ("core", "0001_database_cache"),
-    ]
+    dependencies = []
 
+    {% if cookiecutter.database_engine == "sqlserver" %}
     operations = [
         migrations.CreateModel(
             name="ConsumedRefreshToken",
@@ -31,3 +31,6 @@ class Migration(migrations.Migration):
             },
         ),
     ]
+    {% else %}
+    operations = []
+    {% endif %}

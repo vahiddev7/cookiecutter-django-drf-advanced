@@ -66,22 +66,27 @@ Do not commit your real `.env` file or production secrets.
 
 ### 4. Start the project
 
-If you enabled Docker, run the command from the generated project directory:
+For local development with Docker, use the development override:
 
 ```bash
-docker compose up --build
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
 
-For projects generated without Docker, install the development dependencies, apply migrations, create the database cache table used by the default shared throttling cache, and start Django:
+The base docker-compose.yml is the production-oriented Gunicorn/Nginx stack. Run it explicitly when you intend to exercise that deployment topology:
+
+```bash
+docker compose -f docker-compose.yml up --build
+```
+
+For projects generated without Docker, install the development dependencies, apply migrations, and start Django:
 
 ```bash
 python -m pip install -r requirements/develop.txt
 python manage.py migrate
-python manage.py createcachetable django_cache
 python manage.py runserver
 ```
 
-The `createcachetable` command is safe to repeat and must be run after migrations for each newly created database.
+When DRF is enabled, the core migration creates the shared database cache table used by throttling. Projects without DRF use a local-memory cache and do not create an unused cache table.
 
 ## Configuration options
 
@@ -98,7 +103,7 @@ The Cookiecutter prompts let you tailor the generated project:
 | Sentry | Enable or disable Sentry error monitoring |
 | Cloud storage | Local filesystem, AWS S3, Silo (self-hosted S3-compatible), Google Cloud Storage, or Azure Blob Storage |
 
-The authentication application is generated only when DRF is enabled. Optional features should be selected based on the requirements of the project being generated. See the [complete configuration reference](https://cookiecutter-django-drf-advanced.readthedocs.io/en/latest/configuration/options/).
+The authentication application is generated only when DRF is enabled. SQL Server refresh-token replay protection uses an authentication-owned database table and migration, generated only for SQL Server projects with DRF enabled. Optional features should be selected based on the requirements of the project being generated. See the [complete configuration reference](https://cookiecutter-django-drf-advanced.readthedocs.io/en/latest/configuration/options/).
 
 When Celery is enabled, Docker Compose also starts Flower at `http://localhost:5555`. The generated `.env` includes a unique `FLOWER_BASIC_AUTH` credential (`admin` plus a generated password). Flower provides worker/task monitoring and supported task controls; its state is persisted in the `flower_data` volume. The port is bound to `127.0.0.1` by default and should not be exposed publicly without HTTPS and an access-controlled reverse proxy. Flower is not generated when Celery is disabled.
 
@@ -145,7 +150,8 @@ The exact structure depends on the selected options. A typical generated project
 ├── requirements/
 ├── scripts/
 ├── .env.example
-├── docker-compose.yml
+├── docker-compose.yml       # production-oriented stack
+├── docker-compose.dev.yml   # local development override
 └── manage.py
 ```
 

@@ -1,3 +1,4 @@
+{% if cookiecutter.database_engine == "sqlserver" %}
 from unittest.mock import patch
 
 import pytest
@@ -8,7 +9,7 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.authentication.serializers.refresh import SQLServerTokenRefreshSerializer
-from apps.core.models import ConsumedRefreshToken
+from apps.authentication.models import ConsumedRefreshToken
 
 
 @pytest.mark.django_db
@@ -64,3 +65,5 @@ def test_sqlserver_refresh_replay_protection_removes_expired_records():
         assert serializer.is_valid(), serializer.errors
 
     assert not ConsumedRefreshToken.objects.filter(jti="expired-jti").exists()
+
+{% endif %}

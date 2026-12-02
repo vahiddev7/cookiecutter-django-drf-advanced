@@ -85,3 +85,18 @@ This prevents a worker from observing rows that later roll back. It does not mak
 ## When to introduce a service or selector
 
 A service should represent a cohesive application operation or business workflow, not merely wrap a single ORM call. A selector is useful for a reusable query, a query with meaningful joins/annotations, or a read policy that deserves a named interface. Keep straightforward ORM operations in their natural layer when an extra module would add indirection without improving testability or ownership.
+
+
+## Dependency direction
+
+Keep framework and transport concerns at the edges of the application:
+
+- Services may depend on Django's domain/application facilities, but should not raise DRF or HTTP exceptions.
+- API serializers and views translate application exceptions into HTTP responses.
+- A selector returns a QuerySet or read result; it does not own business decisions or authorization policy by accident.
+- Each Django app owns its models and migrations. Shared modules should contain only genuinely cross-cutting primitives.
+
+Prefer a direct ORM query over a generic query engine when the query is static. Use the optional DynamicSelector only for allow-listed, trusted dynamic query requirements; see the selector guide in the generated project.
+
+
+See the [architecture decisions](decisions.md) for the ownership rules and trade-offs this template standardizes.

@@ -133,9 +133,12 @@ if "{{ cookiecutter.use_drf }}" != "y" or "{{ cookiecutter.use_swagger }}" != "y
 
 if "{{ cookiecutter.use_docker }}" != "y":
     docker_compose = project_dir / "docker-compose.yml"
+    docker_compose_dev = project_dir / "docker-compose.dev.yml"
     docker_dir = project_dir / "docker"
     if docker_compose.exists():
         docker_compose.unlink()
+    if docker_compose_dev.exists():
+        docker_compose_dev.unlink()
     if docker_dir.exists():
         shutil.rmtree(docker_dir)
 
