@@ -8,7 +8,7 @@ from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.settings import api_settings
 
-from apps.core.models import ConsumedRefreshToken
+from apps.authentication.models import ConsumedRefreshToken
 
 
 class SQLServerTokenRefreshSerializer(TokenRefreshSerializer):
