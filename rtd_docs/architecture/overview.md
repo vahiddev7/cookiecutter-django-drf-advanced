@@ -97,3 +97,6 @@ Keep framework and transport concerns at the edges of the application:
 - Each Django app owns its models and migrations. Shared modules should contain only genuinely cross-cutting primitives.
 
 Prefer a direct ORM query over a generic query engine when the query is static. Use the optional DynamicSelector only for allow-listed, trusted dynamic query requirements; see the selector guide in the generated project.
+
+
+See the [architecture decisions](decisions.md) for the ownership rules and trade-offs this template standardizes.
