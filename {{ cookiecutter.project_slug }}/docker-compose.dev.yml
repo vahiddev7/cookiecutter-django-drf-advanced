@@ -1,0 +1,45 @@
+services:
+  migrate:
+    build:
+      context: .
+      dockerfile: docker/develop/Dockerfile
+    command: python manage.py migrate --noinput
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/develop/Dockerfile
+    command: python manage.py runserver 0.0.0.0:8000
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      DEBUG: "true"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - .:/app
+
+  nginx:
+    profiles:
+      - production
+
+{% if cookiecutter.use_celery == "y" %}
+  worker:
+    build:
+      context: .
+      dockerfile: docker/develop/Dockerfile
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+    volumes:
+      - .:/app
+
+  flower:
+    build:
+      context: .
+      dockerfile: docker/develop/Dockerfile
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+    volumes:
+      - .:/app
+{% endif %}
