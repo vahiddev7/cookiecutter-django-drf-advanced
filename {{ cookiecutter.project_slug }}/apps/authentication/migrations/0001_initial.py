@@ -1,4 +1,8 @@
-from django.db import migrations, models
+from django.db import migrations
+
+{% if cookiecutter.database_engine == "sqlserver" %}
+from django.db import models
+{% endif %}
 
 
 class Migration(migrations.Migration):

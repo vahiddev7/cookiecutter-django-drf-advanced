@@ -1,7 +1,7 @@
+{% if cookiecutter.database_engine == "sqlserver" %}
 from django.db import models
 
 
-{% if cookiecutter.database_engine == "sqlserver" %}
 class ConsumedRefreshToken(models.Model):
     """Persist consumed JWT IDs so refresh-token replay protection is durable."""
 
