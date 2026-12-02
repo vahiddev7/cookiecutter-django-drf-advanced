@@ -36,7 +36,7 @@ jobs:
         run: >-
           cookiecutter --no-input . --output-dir "$RUNNER_TEMP/generated"
           project_name="Bootstrap Test"
-          project_slug=bootstrap-test
+          project_slug=bootstrap_test
           author_name=CI
           use_drf=y
           use_swagger=n
@@ -48,7 +48,7 @@ jobs:
       - name: Validate generated environment
         env:
           DATABASE_ENGINE: ${{ matrix.database_engine }}
-          PROJECT_DIR: ${{ runner.temp }}/generated/bootstrap-test
+          PROJECT_DIR: ${{ runner.temp }}/generated/bootstrap_test
         run: |
           python - <<'PY'
           import os
