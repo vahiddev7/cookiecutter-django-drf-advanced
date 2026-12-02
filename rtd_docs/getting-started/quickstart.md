@@ -36,22 +36,27 @@ Never commit real credentials or production secrets.
 
 ## 4. Start the project
 
-If Docker was enabled during generation:
+If Docker was enabled during generation, use the development override for local work. It builds the development image, mounts your source tree, and runs Django's development server:
 
 ```bash
-docker compose up --build
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
 
-If Docker was not selected, install the generated development dependencies, apply migrations, create the shared database cache table, and start Django:
+The base docker-compose.yml is the production-oriented stack (Gunicorn and Nginx). Start it explicitly when you intend to run that stack:
+
+```bash
+docker compose -f docker-compose.yml up --build
+```
+
+If Docker was not selected, install the generated development dependencies, apply migrations and start Django:
 
 ```bash
 python -m pip install -r requirements/develop.txt
 python manage.py migrate
-python manage.py createcachetable django_cache
 python manage.py runserver
 ```
 
-The default cache backend is database-backed so throttling state is shared across application workers. Run `createcachetable django_cache` once for each newly created database after migrations; it is safe to repeat.
+When DRF is enabled, the core migration creates the shared database cache table used by throttling. Projects without DRF use a local-memory cache and do not create an unused cache table.
 
 ## 5. Create an application
 
