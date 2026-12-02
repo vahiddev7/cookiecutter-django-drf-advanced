@@ -97,6 +97,22 @@ jobs:
       - name: Install Cookiecutter
         run: python -m pip install --upgrade pip cookiecutter
 
+      - name: Verify project slug hook rejects invalid Python package names
+        run: |
+          python - <<'PY'
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          hook = Path("hooks/pre_gen_project.py").read_text()
+          for slug in ("valid_project_2",):
+              result = subprocess.run([sys.executable, "-c", hook.replace("{{ cookiecutter.project_slug }}", slug)])
+              assert result.returncode == 0, f"Valid slug rejected: {slug}"
+          for slug in ("Bad-Slug", "2starts_with_digit", "class"):
+              result = subprocess.run([sys.executable, "-c", hook.replace("{{ cookiecutter.project_slug }}", slug)])
+              assert result.returncode != 0, f"Invalid slug accepted: {slug}"
+          PY
+
       - name: Generate project (${{ matrix.name }})
         run: >-
           cookiecutter --no-input . --output-dir "$RUNNER_TEMP/generated"
@@ -227,6 +243,36 @@ jobs:
               assert Path("static/swagger").is_dir()
           PY
 
+      - name: Verify generated architecture boundaries
+        working-directory: ${{ runner.temp }}/generated/ci_test_project
+        env:
+          USE_DRF: ${{ matrix.use_drf }}
+          USE_DOCKER: ${{ matrix.use_docker }}
+          DATABASE_ENGINE: ${{ matrix.database_engine }}
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import os
+
+          settings = Path("config/settings/base.py").read_text()
+          core_models = Path("apps/core/models.py").read_text()
+          if os.environ["USE_DRF"] == "y":
+              assert "DatabaseCache" in settings
+          else:
+              assert "LocMemCache" in settings
+              assert "DatabaseCache" not in settings
+          assert "class ConsumedRefreshToken" not in core_models
+          if os.environ["USE_DRF"] == "y" and os.environ["DATABASE_ENGINE"] == "sqlserver":
+              assert "class ConsumedRefreshToken" in Path("apps/authentication/models.py").read_text()
+              assert "CreateModel" in Path("apps/authentication/migrations/0001_initial.py").read_text()
+          if os.environ["USE_DOCKER"] == "y":
+              assert Path("docker-compose.dev.yml").is_file()
+              production = Path("docker-compose.yml").read_text()
+              assert "container_name:" not in production
+          else:
+              assert not Path("docker-compose.dev.yml").exists()
+          PY
+
       - name: Verify dependency manifests stay synchronized
         working-directory: ${{ runner.temp }}/generated/ci_test_project
         run: python scripts/check_dependency_sync.py
@@ -260,10 +306,12 @@ jobs:
           PY
           python manage.py check
 
-      - name: Validate Docker Compose configuration
+      - name: Validate Docker Compose configurations
         if: matrix.use_docker == 'y'
         working-directory: ${{ runner.temp }}/generated/ci_test_project
-        run: docker compose config --quiet
+        run: |
+          docker compose -f docker-compose.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.dev.yml config --quiet
 
       - name: Verify generated RabbitMQ credentials
         if: matrix.use_celery == 'y' && matrix.celery_broker == 'rabbitmq'
@@ -280,7 +328,7 @@ jobs:
       - name: Run migrations against the selected database
         if: matrix.use_docker == 'y'
         working-directory: ${{ runner.temp }}/generated/ci_test_project
-        run: docker compose run --rm -e DB_TRUST_SERVER_CERTIFICATE=True migrate sh -c "python manage.py migrate --noinput && python manage.py createcachetable django_cache"
+        run: docker compose run --rm -e DB_TRUST_SERVER_CERTIFICATE=True migrate python manage.py migrate --noinput
 
       - name: Verify SQL Server runtime login cannot create tables
         if: matrix.database_engine == 'sqlserver'
