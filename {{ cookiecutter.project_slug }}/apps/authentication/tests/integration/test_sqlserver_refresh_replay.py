@@ -8,7 +8,7 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.authentication.serializers.refresh import SQLServerTokenRefreshSerializer
-from apps.core.models import ConsumedRefreshToken
+from apps.authentication.models import ConsumedRefreshToken
 
 
 @pytest.mark.django_db
